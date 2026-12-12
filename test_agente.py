@@ -28,7 +28,7 @@ class Teste(unittest.TestCase):
                 registrar("abc", "Praça", "Lixo na praça", "lixo", "média", banco)
             db = sqlite3.connect(banco)
             self.assertEqual(
-                db.execute("SELECT setor FROM fila").fetchall(), [("Limpeza Urbana",)]
+                db.execute("SELECT setor FROM fila").fetchall(), [("URBANA",)]
             )
             db.close()
             with self.assertRaises(ValueError):

@@ -38,4 +38,4 @@ class Grafos(unittest.TestCase):
                 if modo == "agente":
                     self.assertEqual(r["rodadas"], 2)
                     self.assertEqual(r["messages"][-1].type, "tool")
-                    self.assertIn("Pavimentação", r["messages"][-1].content)
+                    self.assertIn("SEINFRA", r["messages"][-1].content)
