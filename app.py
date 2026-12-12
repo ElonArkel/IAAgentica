@@ -6,7 +6,7 @@ st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
 st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à prefeitura")
 st.info("Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências.")
-online = bool(os.getenv("OPENAI_API_KEY"))
+online = bool(os.getenv("OPENAI_API_KEY") and os.getenv("APP_PASSWORD"))
 senha = os.getenv("APP_PASSWORD")
 if online and senha:
     digitada = st.sidebar.text_input("Senha da equipe",type="password")
@@ -56,3 +56,57 @@ if "pendente" in st.session_state:
         st.session_state.setdefault("historico",[]).append(f"{setor} • {nivel}\n{pid}")
         del st.session_state.pendente
         st.success(f"Registrado em {setor} • Protocolo {pid}")
+
+
+@st.cache_data(show_spinner=False, ttl=600)
+def validar_grafos():
+    import unittest
+    from test_grafos import Grafos
+    resultado = unittest.TestResult()
+    Grafos("test_caminhos").run(resultado)
+    return resultado.wasSuccessful() and not resultado.skipped
+
+if validar_grafos():
+    st.sidebar.caption("3 grafos validados com modelo simulado")
+else:
+    st.sidebar.warning("Falha no autoteste dos grafos")
+
+if online:
+    import json, time
+    from avaliar import casos, MODELO
+    with st.expander("Laboratório • comparar arquiteturas"):
+        st.write("12 casos por arquitetura. Até 84 chamadas pagas. Não envie outros formulários durante a execução.")
+        st.caption(f"{MODELO} • custo estimado em USD por solicitação, sem desconto de cache.")
+        if MODELO == "gpt-4.1-mini" and st.button("Avaliar 36 solicitações"):
+            resultados = {}
+            st.session_state.pop("avaliacao",None)
+            progresso = st.progress(0)
+            for i, arquitetura in enumerate(MODOS):
+                linhas = []
+                for j,(relato_teste,cat,urg) in enumerate(casos):
+                    uso_teste = [0,0]
+                    inicio = time.perf_counter()
+                    try:
+                        pred = analisar(relato_teste,arquitetura,uso_teste)
+                    except Exception as exc:
+                        st.error(f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. Verifique modelo, chave e saldo.")
+                        st.stop()
+                    linhas.append(dict(texto=relato_teste,esperado=[cat,urg],obtido=pred,
+                        erro=None,acerto=pred==(cat,urg),segundos=time.perf_counter()-inicio,
+                        tokens=sum(uso_teste),usd=(0.4*uso_teste[0]+1.6*uso_teste[1])/1e6))
+                    progresso.progress((12*i+j+1)/36,text=f"{arquitetura} • {j+1}/12")
+                resumo = {k:sum(x[k] for x in linhas)/len(linhas)
+                          for k in ("acerto","segundos","tokens","usd")}
+                resumo["falhas_api"] = 0
+                resultados[arquitetura] = dict(resumo=resumo,casos=linhas)
+            st.session_state.avaliacao = dict(modelo=MODELO,tarifas=[0.4,1.6],resultados=resultados)
+        if "avaliacao" in st.session_state:
+            dados = st.session_state.avaliacao
+            for nome,item in dados["resultados"].items():
+                m = item["resumo"]
+                st.text(f'{nome} | {m["acerto"]:.2%} | {m["segundos"]:.3f} s | {m["tokens"]:.2f} tokens | US$ {m["usd"]:.8f}')
+                for linha in item["casos"]:
+                    if not linha["acerto"]:
+                        st.text(f'{linha["texto"]} | esperado {linha["esperado"]} | obtido {linha["obtido"]}')
+            st.download_button("Baixar resultados",json.dumps(dados,ensure_ascii=False,indent=2),
+                               "resultados.json","application/json")
