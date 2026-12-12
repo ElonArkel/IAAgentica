@@ -21,13 +21,25 @@ def diagnostico(exc):
             break
         if getattr(exc, "status_code", None) == 429:
             return "Limite da Groq atingido. Confira a cota e retome a avaliação mais tarde."
-        termos = ("tool_use_failed","json_validate_failed","invalid_request_error",
-                  "reasoning_effort","parallel_tool_calls","response_format","max_tokens",
-                  "failed to call a function","failed to generate json","tool choice",
-                  "not supported","invalid schema","context_length_exceeded","bad request")
+        termos = (
+            "tool_use_failed",
+            "json_validate_failed",
+            "invalid_request_error",
+            "reasoning_effort",
+            "parallel_tool_calls",
+            "response_format",
+            "max_tokens",
+            "failed to call a function",
+            "failed to generate json",
+            "tool choice",
+            "not supported",
+            "invalid schema",
+            "context_length_exceeded",
+            "bad request",
+        )
         detalhes = [x for x in termos if x in str(exc).lower()]
         if detalhes:
-            return "Diagnóstico Groq: "+", ".join(detalhes)
+            return "Diagnóstico Groq: " + ", ".join(detalhes)
         for codigo, mensagem in causas.items():
             if codigo == getattr(exc, "code", None) or codigo in str(exc):
                 return f"{mensagem} ({codigo})"
@@ -38,7 +50,9 @@ def diagnostico(exc):
 st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
 st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à prefeitura")
-st.info("Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências.")
+st.info(
+    "Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências."
+)
 online = bool(os.getenv("GROQ_API_KEY") and os.getenv("APP_PASSWORD"))
 senha = os.getenv("APP_PASSWORD")
 if not os.getenv("GROQ_API_KEY"):
@@ -51,15 +65,21 @@ if online and senha:
     if not online:
         st.sidebar.caption("Informe a senha para usar a Groq.")
 fixo = os.getenv("ARQUITETURA", "workflow")
-modo = fixo if fixo in MODOS else st.sidebar.selectbox("Arquitetura", MODOS, disabled=not online)
+modo = (
+    fixo
+    if fixo in MODOS
+    else st.sidebar.selectbox("Arquitetura", MODOS, disabled=not online)
+)
 if online:
-    st.sidebar.caption("LangGraph • "+modo)
+    st.sidebar.caption("LangGraph • " + modo)
     if modo == "workflow":
         st.sidebar.caption("Fluxo selecionado • 9 acertos em 12 casos")
 st.sidebar.subheader("Meus protocolos")
-for registro in st.session_state.get("historico", []):
-    st.sidebar.text(registro)
-st.sidebar.write("Groq configurada • GPT-OSS 120B" if online else "Demonstração por regras locais, sem IA")
+st.sidebar.write(
+    "Groq configurada • GPT-OSS 120B"
+    if online
+    else "Demonstração por regras locais, sem IA"
+)
 with st.form("entrada"):
     local = st.text_input("Bairro e referência pública", max_chars=120)
     relato = st.text_area(
@@ -100,7 +120,13 @@ if "pendente" in st.session_state:
         registrar(pid, lugar, texto, categoria, nivel)
         st.session_state.setdefault("historico", []).append(f"{setor} • {nivel}\n{pid}")
         del st.session_state.pendente
-        st.success(f"Reclamação registrada para encaminhamento a {setor} • Protocolo {pid}")
+        st.success(
+            f"Reclamação registrada para encaminhamento a {setor} • Protocolo {pid}"
+        )
+
+# Renderiza o histórico depois da confirmação para mostrar o protocolo recém-criado.
+for registro in st.session_state.get("historico", []):
+    st.sidebar.text(registro)
 
 
 @st.cache_data(show_spinner=False, ttl=600)
@@ -121,11 +147,22 @@ else:
 if online:
     import json, time
     from avaliar import casos, MODELO, TARIFAS
+
     with st.expander("Laboratório • comparar arquiteturas"):
-        st.markdown("[Ver resultados da avaliação de 12/12/2026](https://github.com/ElonArkel/IAAgentica/blob/main/README.md#por-que-o-atendimento-usa-workflow)")
-        st.write("12 casos por arquitetura • JSON validado. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução.")
-        st.caption(f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas.")
-        rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
+        st.markdown(
+            "[Ver resultados da avaliação de 12/12/2026](https://github.com/ElonArkel/IAAgentica/blob/main/README.md#por-que-o-atendimento-usa-workflow)"
+        )
+        st.write(
+            "12 casos por arquitetura • JSON validado. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução."
+        )
+        st.caption(
+            f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas."
+        )
+        rotulo = (
+            "Retomar avaliação"
+            if st.session_state.get("parcial")
+            else "Avaliar 36 solicitações"
+        )
         if st.button(rotulo):
             resultados = {}
             st.session_state.pop("avaliacao", None)
@@ -146,16 +183,32 @@ if online:
                             f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. {diagnostico(exc)}"
                         )
                         st.stop()
-                    linhas.append(dict(texto=relato_teste,esperado=[cat,urg],obtido=pred,
-                        erro=None,acerto=pred==(cat,urg),segundos=time.perf_counter()-inicio,
-                        tokens=sum(uso_teste),usd=(TARIFAS[0]*uso_teste[0]+TARIFAS[1]*uso_teste[1])/1e6))
-                    progresso.progress((12*i+j+1)/36,text=f"{arquitetura} • {j+1}/12")
-                resumo = {k:sum(x[k] for x in linhas)/len(linhas)
-                          for k in ("acerto","segundos","tokens","usd")}
+                    linhas.append(
+                        dict(
+                            texto=relato_teste,
+                            esperado=[cat, urg],
+                            obtido=pred,
+                            erro=None,
+                            acerto=pred == (cat, urg),
+                            segundos=time.perf_counter() - inicio,
+                            tokens=sum(uso_teste),
+                            usd=(TARIFAS[0] * uso_teste[0] + TARIFAS[1] * uso_teste[1])
+                            / 1e6,
+                        )
+                    )
+                    progresso.progress(
+                        (12 * i + j + 1) / 36, text=f"{arquitetura} • {j+1}/12"
+                    )
+                resumo = {
+                    k: sum(x[k] for x in linhas) / len(linhas)
+                    for k in ("acerto", "segundos", "tokens", "usd")
+                }
                 resumo["falhas_api"] = 0
-                resultados[arquitetura] = dict(resumo=resumo,casos=linhas)
-            st.session_state.pop("parcial",None)
-            st.session_state.avaliacao = dict(modelo=MODELO,tarifas=TARIFAS,resultados=resultados)
+                resultados[arquitetura] = dict(resumo=resumo, casos=linhas)
+            st.session_state.pop("parcial", None)
+            st.session_state.avaliacao = dict(
+                modelo=MODELO, tarifas=TARIFAS, resultados=resultados
+            )
         if "avaliacao" in st.session_state:
             dados = st.session_state.avaliacao
             for nome, item in dados["resultados"].items():

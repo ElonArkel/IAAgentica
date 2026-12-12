@@ -23,7 +23,10 @@ def limpar(texto):
     texto = texto.strip()
     if not 8 <= len(texto) <= 800:
         raise ValueError("Informe de 8 a 800 caracteres.")
-    if re.search(r"(?i)ignore .{0,30}instru|system prompt|revele .{0,15}chave|sk-proj-|gsk_", texto):
+    if re.search(
+        r"(?i)ignore .{0,30}instru|system prompt|revele .{0,15}chave|sk-proj-|gsk_",
+        texto,
+    ):
         raise ValueError("Remova credenciais e instruções ao sistema.")
     return re.sub(r"[\w.+-]+@[\w.-]+|(?:\+?\d[\s()./-]*){8,}", "[omitido]", texto)
 

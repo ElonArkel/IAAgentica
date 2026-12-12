@@ -17,7 +17,7 @@ casos = [
     ("Lixo na praça e poste com fio energizado", "iluminação", "crítica"),
 ]
 if __name__ == "__main__":
-    entrada,saida = TARIFAS
+    entrada, saida = TARIFAS
     if not os.getenv("GROQ_API_KEY"):
         raise SystemExit("Configure GROQ_API_KEY")
     resultados = {}

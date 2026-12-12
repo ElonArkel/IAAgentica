@@ -1,9 +1,12 @@
 """Três grafos com o mesmo contrato de entrada e saída."""
+
 import json, os, threading, time
 from langchain_core.rate_limiters import BaseRateLimiter
 
+
 class IntervaloGroq(BaseRateLimiter):
     """Compartilha o limite entre sessões no mesmo processo."""
+
     def __init__(self):
         self.lock = threading.Lock()
         self.proxima = 0.0
@@ -20,7 +23,9 @@ class IntervaloGroq(BaseRateLimiter):
 
     async def aacquire(self, *, blocking=True):
         import asyncio
+
         return await asyncio.to_thread(self.acquire, blocking=blocking)
+
 
 limite = IntervaloGroq()
 
@@ -79,12 +84,21 @@ def construir(t, modo, uso, modelo):
         uso[1] += dados.get("output_tokens", 0)
 
     def decidir(papel, esquema, contexto):
-        pedido = [SystemMessage(content=base+" "+papel),relato,
-                  HumanMessage(content=json.dumps(contexto,ensure_ascii=False))]
-        pedido[0] = SystemMessage(content=base+" "+papel+
-            " Responda somente com um objeto JSON seguindo este esquema: "+
-            json.dumps(esquema.model_json_schema(),ensure_ascii=False))
-        r = modelo.with_structured_output(esquema, method="json_mode", include_raw=True).invoke(pedido)
+        pedido = [
+            SystemMessage(content=base + " " + papel),
+            relato,
+            HumanMessage(content=json.dumps(contexto, ensure_ascii=False)),
+        ]
+        pedido[0] = SystemMessage(
+            content=base
+            + " "
+            + papel
+            + " Responda somente com um objeto JSON seguindo este esquema: "
+            + json.dumps(esquema.model_json_schema(), ensure_ascii=False)
+        )
+        r = modelo.with_structured_output(
+            esquema, method="json_mode", include_raw=True
+        ).invoke(pedido)
         medir(r["raw"])
         if r["parsed"] is None:
             raise ValueError("Resposta fora do esquema")
@@ -168,13 +182,22 @@ def construir(t, modo, uso, modelo):
         raise ValueError("Modo inválido")
     return g.compile()
 
-def executar(t,modo,uso):
+
+def executar(t, modo, uso):
     modelo = ChatOpenAI(
-        model=MODELO, api_key=os.environ["GROQ_API_KEY"],
-        base_url="https://api.groq.com/openai/v1", use_responses_api=False,
-        temperature=0.1, max_tokens=768, timeout=45, max_retries=0,
-        reasoning_effort="low", rate_limiter=limite,
+        model=MODELO,
+        api_key=os.environ["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1",
+        use_responses_api=False,
+        temperature=0.1,
+        max_tokens=768,
+        timeout=45,
+        max_retries=0,
+        reasoning_effort="low",
+        rate_limiter=limite,
     )
-    estado = construir(t,modo,uso,modelo).invoke({"messages":[]},{"recursion_limit":12})
+    estado = construir(t, modo, uso, modelo).invoke(
+        {"messages": []}, {"recursion_limit": 12}
+    )
     d = estado["final"]
     return d["categoria"], d["urgencia"]
