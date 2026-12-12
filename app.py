@@ -2,6 +2,28 @@ import uuid, os, hmac
 import streamlit as st
 from agente import registrar, analisar, limpar, MODOS, SETORES, NIVEIS
 
+def diagnostico(exc):
+    # Apenas códigos conhecidos podem sair do servidor.
+    causas = {
+        "insufficient_quota":"Cota da API indisponível. Confira créditos e faturamento.",
+        "credit_balance_exhausted":"Créditos da API esgotados.",
+        "organization_spend_limit_exceeded":"Limite de gastos da organização atingido.",
+        "organization_usage_limit_exceeded":"Limite de uso da organização atingido.",
+        "project_spend_limit_exceeded":"Limite de gastos do projeto atingido.",
+        "api_key_spend_limit_exceeded":"Limite de gastos da chave atingido.",
+        "rate_limit_exceeded":"Limite temporário de requisições ou tokens. Aguarde antes de retomar.",
+        "invalid_api_key":"Chave inválida. Confira os Secrets.",
+        "model_not_found":"Modelo indisponível para o projeto."
+    }
+    for _ in range(4):
+        if exc is None:
+            break
+        for codigo, mensagem in causas.items():
+            if codigo == getattr(exc,"code",None) or codigo in str(exc):
+                return f"{mensagem} ({codigo})"
+        exc = exc.__cause__ or exc.__context__
+    return "Confira os limites, a conexão e a configuração do projeto."
+
 st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
 st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à prefeitura")
@@ -38,8 +60,8 @@ if enviar:
         st.session_state.pendente = (uuid.uuid4().hex, local, texto, c,u,sum(uso))
     except ValueError as e:
         st.error(str(e))
-    except Exception:
-        st.error("Falha na análise. Verifique conexão, modelo, crédito e chave da API.")
+    except Exception as exc:
+        st.error(diagnostico(exc))
 if "pendente" in st.session_state:
     pid, lugar, texto, c,u,tokens = st.session_state.pendente
     st.subheader("Confira antes de encaminhar")
@@ -77,19 +99,22 @@ if online:
     with st.expander("Laboratório • comparar arquiteturas"):
         st.write("12 casos por arquitetura. Até 84 chamadas pagas. Não envie outros formulários durante a execução.")
         st.caption(f"{MODELO} • custo estimado em USD por solicitação, sem desconto de cache.")
-        if MODELO == "gpt-4.1-mini" and st.button("Avaliar 36 solicitações"):
+        rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
+        if MODELO == "gpt-4.1-mini" and st.button(rotulo):
             resultados = {}
             st.session_state.pop("avaliacao",None)
             progresso = st.progress(0)
             for i, arquitetura in enumerate(MODOS):
-                linhas = []
+                linhas = st.session_state.setdefault("parcial",{}).setdefault(arquitetura,[])
                 for j,(relato_teste,cat,urg) in enumerate(casos):
+                    if j < len(linhas):
+                        continue
                     uso_teste = [0,0]
                     inicio = time.perf_counter()
                     try:
                         pred = analisar(relato_teste,arquitetura,uso_teste)
                     except Exception as exc:
-                        st.error(f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. Verifique modelo, chave e saldo.")
+                        st.error(f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. {diagnostico(exc)}")
                         st.stop()
                     linhas.append(dict(texto=relato_teste,esperado=[cat,urg],obtido=pred,
                         erro=None,acerto=pred==(cat,urg),segundos=time.perf_counter()-inicio,
@@ -99,6 +124,7 @@ if online:
                           for k in ("acerto","segundos","tokens","usd")}
                 resumo["falhas_api"] = 0
                 resultados[arquitetura] = dict(resumo=resumo,casos=linhas)
+            st.session_state.pop("parcial",None)
             st.session_state.avaliacao = dict(modelo=MODELO,tarifas=[0.4,1.6],resultados=resultados)
         if "avaliacao" in st.session_state:
             dados = st.session_state.avaliacao
