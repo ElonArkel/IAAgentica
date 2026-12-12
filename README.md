@@ -1,4 +1,6 @@
 # Cidade em Dia
+
+[Abrir a aplicação no Streamlit](https://cidade-em-dia-ufrn.streamlit.app/)
 Projeto de IA Agêntica 2026.2 • Protótipo para moradores e atendentes de ouvidoria.
 
 O morador descreve um problema e informa uma referência. A interface mostra uma sugestão editável. A confirmação grava o pedido numa fila SQLite por setor, com protocolo único. Não há integração oficial. As categorias, urgências e competências são hipóteses didáticas em agente.py. A localização fica fora da chamada à OpenAI.
@@ -39,9 +41,9 @@ O filtro de comandos e a remoção parcial de dados pessoais são insuficientes 
         APP_PASSWORD = "senha longa exclusiva"
 
 5. Clique em Deploy. Teste com dados fictícios, confira o indicador LangGraph e confirme um protocolo. O SQLite pode ser perdido ao reiniciar a hospedagem. Não é um serviço de emergência.
-6. Para a avaliação, execute localmente com a chave em variável de ambiente. No PowerShell configure $env:USD_ENTRADA e $env:USD_SAIDA como números com ponto decimal entre aspas, depois execute python avaliar.py e python slides.py. Atualize a tabela e a conclusão do relatório com resultados.json. Fixe ARQUITETURA nos Secrets em workflow, agente ou multiagente conforme as medições. Registre a URL abaixo e envie os slides atualizados ao GitHub.
+6. Para a avaliação, execute localmente com a chave em variável de ambiente. No PowerShell configure $env:USD_ENTRADA e $env:USD_SAIDA como números com ponto decimal entre aspas, depois execute python avaliar.py e python slides.py. Atualize a tabela e a conclusão do relatório com resultados.json. Fixe ARQUITETURA nos Secrets em workflow, agente ou multiagente conforme as medições. Envie os slides atualizados ao GitHub.
 
-**URL de demonstração** — pendente de publicação.
+**URL de demonstração** — https://cidade-em-dia-ufrn.streamlit.app/
 
 | Modo | Acerto conjunto | Tokens médios | Segundos médios | USD médio |
 |---|---|---|---|---|
