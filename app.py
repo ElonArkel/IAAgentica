@@ -81,7 +81,10 @@ st.sidebar.write(
     else "Demonstração por regras locais, sem IA"
 )
 with st.form("entrada"):
-    local = st.text_input("Bairro e referência pública", max_chars=120)
+    endereco = st.text_input("Endereço", max_chars=160)
+    bairro = st.text_input("Bairro", max_chars=100)
+    cidade = st.text_input("Cidade", max_chars=100)
+    referencia = st.text_input("Ponto de referência", max_chars=160)
     relato = st.text_area(
         "O que aconteceu?",
         max_chars=800,
@@ -91,9 +94,17 @@ with st.form("entrada"):
 if enviar:
     st.session_state.pop("pendente", None)
     try:
-        local = limpar("Local: " + local)[7:]
-        if len(local.strip()) < 3:
-            raise ValueError("Informe uma referência.")
+        endereco, bairro, cidade = (x.strip() for x in (endereco, bairro, cidade))
+        referencia = referencia.strip()
+        if not endereco:
+            raise ValueError("Informe o endereço.")
+        if not bairro:
+            raise ValueError("Informe o bairro.")
+        if not cidade:
+            raise ValueError("Informe a cidade.")
+        local = f"Endereço: {endereco}\nBairro: {bairro}\nCidade: {cidade}"
+        if referencia:
+            local += f"\nPonto de referência: {referencia}"
         uso = [0, 0]
         texto = limpar(relato)
         with st.spinner("Classificando solicitação…"):
@@ -106,7 +117,7 @@ if enviar:
 if "pendente" in st.session_state:
     pid, lugar, texto, c, u, tokens = st.session_state.pendente
     st.subheader("Confira antes de encaminhar")
-    st.text(lugar + " — " + texto)
+    st.text(lugar + "\nRelato: " + texto)
     st.caption(f"Proposta inicial • {c} / {u} • {tokens} tokens")
     categoria = st.selectbox(
         "Problema", list(SETORES), list(SETORES).index(c), key=pid + "c"

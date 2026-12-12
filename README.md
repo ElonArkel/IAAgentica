@@ -3,7 +3,7 @@
 [Abrir a aplicação no Streamlit](https://cidade-em-dia-ufrn.streamlit.app/)
 Projeto de IA Agêntica 2026.2 • Protótipo para moradores e atendentes de ouvidoria.
 
-O morador descreve um problema e informa uma referência. A interface mostra uma sugestão editável. A confirmação grava o pedido numa fila SQLite com protocolo único e indica o órgão responsável sugerido: SEINFRA (buracos), COSERN (iluminação), URBANA (lixo), CAERN (vazamentos) ou SEMSUR (outros). Não há envio ou integração oficial com esses órgãos; o encaminhamento é simulado localmente. As categorias, urgências e competências são hipóteses didáticas em agente.py. A localização fica fora da chamada à Groq.
+O morador descreve um problema e informa endereço, bairro, cidade e, opcionalmente, um ponto de referência. A interface mostra uma sugestão editável. A confirmação grava o pedido numa fila SQLite com protocolo único e indica o órgão responsável sugerido: SEINFRA (buracos), COSERN (iluminação), URBANA (lixo), CAERN (vazamentos) ou SEMSUR (outros). Não há envio ou integração oficial com esses órgãos; o encaminhamento é simulado localmente. As categorias, urgências e competências são hipóteses didáticas em agente.py. A localização fica fora da chamada à Groq.
 
 ## Referência e implementação
 
