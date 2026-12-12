@@ -20,6 +20,13 @@ def diagnostico(exc):
             break
         if getattr(exc, "status_code", None) == 429:
             return "Limite da Groq atingido. Confira a cota e retome a avaliação mais tarde."
+        termos = ("tool_use_failed","json_validate_failed","invalid_request_error",
+                  "reasoning_effort","parallel_tool_calls","response_format","max_tokens",
+                  "failed to call a function","failed to generate json","tool choice",
+                  "not supported","invalid schema","context_length_exceeded","bad request")
+        detalhes = [x for x in termos if x in str(exc).lower()]
+        if detalhes:
+            return "Diagnóstico Groq: "+", ".join(detalhes)
         for codigo, mensagem in causas.items():
             if codigo == getattr(exc,"code",None) or codigo in str(exc):
                 return f"{mensagem} ({codigo})"
@@ -103,7 +110,7 @@ if online:
     import json, time
     from avaliar import casos, MODELO, TARIFAS
     with st.expander("Laboratório • comparar arquiteturas"):
-        st.write("12 casos por arquitetura. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução.")
+        st.write("12 casos por arquitetura • JSON validado. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução.")
         st.caption(f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas.")
         rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
         if st.button(rotulo):
