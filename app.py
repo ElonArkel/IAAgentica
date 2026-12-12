@@ -2,18 +2,19 @@ import uuid, os, hmac
 import streamlit as st
 from agente import registrar, analisar, limpar, MODOS, SETORES, NIVEIS
 
+
 def diagnostico(exc):
     # Apenas códigos conhecidos podem sair do servidor.
     causas = {
-        "insufficient_quota":"Cota da API indisponível. Confira créditos e faturamento.",
-        "credit_balance_exhausted":"Créditos da API esgotados.",
-        "organization_spend_limit_exceeded":"Limite de gastos da organização atingido.",
-        "organization_usage_limit_exceeded":"Limite de uso da organização atingido.",
-        "project_spend_limit_exceeded":"Limite de gastos do projeto atingido.",
-        "api_key_spend_limit_exceeded":"Limite de gastos da chave atingido.",
-        "rate_limit_exceeded":"Limite temporário de requisições ou tokens. Aguarde antes de retomar.",
-        "invalid_api_key":"Chave inválida. Confira os Secrets.",
-        "model_not_found":"Modelo indisponível para o projeto."
+        "insufficient_quota": "Cota da API indisponível. Confira créditos e faturamento.",
+        "credit_balance_exhausted": "Créditos da API esgotados.",
+        "organization_spend_limit_exceeded": "Limite de gastos da organização atingido.",
+        "organization_usage_limit_exceeded": "Limite de uso da organização atingido.",
+        "project_spend_limit_exceeded": "Limite de gastos do projeto atingido.",
+        "api_key_spend_limit_exceeded": "Limite de gastos da chave atingido.",
+        "rate_limit_exceeded": "Limite temporário de requisições ou tokens. Aguarde antes de retomar.",
+        "invalid_api_key": "Chave inválida. Confira os Secrets.",
+        "model_not_found": "Modelo indisponível para o projeto.",
     }
     for _ in range(4):
         if exc is None:
@@ -28,10 +29,11 @@ def diagnostico(exc):
         if detalhes:
             return "Diagnóstico Groq: "+", ".join(detalhes)
         for codigo, mensagem in causas.items():
-            if codigo == getattr(exc,"code",None) or codigo in str(exc):
+            if codigo == getattr(exc, "code", None) or codigo in str(exc):
                 return f"{mensagem} ({codigo})"
         exc = exc.__cause__ or exc.__context__
     return "Confira os limites, a conexão e a configuração do projeto."
+
 
 st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
@@ -44,8 +46,8 @@ if not os.getenv("GROQ_API_KEY"):
 elif not senha:
     st.sidebar.caption("Defina APP_PASSWORD nos Secrets para ativar a Groq.")
 if online and senha:
-    digitada = st.sidebar.text_input("Senha da equipe",type="password")
-    online = hmac.compare_digest(digitada.encode(),senha.encode())
+    digitada = st.sidebar.text_input("Senha da equipe", type="password")
+    online = hmac.compare_digest(digitada.encode(), senha.encode())
     if not online:
         st.sidebar.caption("Informe a senha para usar a Groq.")
 fixo = os.getenv("ARQUITETURA", "workflow")
@@ -55,53 +57,61 @@ if online:
     if modo == "workflow":
         st.sidebar.caption("Fluxo selecionado • 9 acertos em 12 casos")
 st.sidebar.subheader("Meus protocolos")
-for registro in st.session_state.get("historico",[]):
+for registro in st.session_state.get("historico", []):
     st.sidebar.text(registro)
 st.sidebar.write("Groq configurada • GPT-OSS 120B" if online else "Demonstração por regras locais, sem IA")
 with st.form("entrada"):
     local = st.text_input("Bairro e referência pública", max_chars=120)
-    relato = st.text_area("O que aconteceu?", max_chars=800, placeholder="Uma cratera bloqueia o acesso à escola.")
+    relato = st.text_area(
+        "O que aconteceu?",
+        max_chars=800,
+        placeholder="Uma cratera bloqueia o acesso à escola.",
+    )
     enviar = st.form_submit_button("Analisar", type="primary")
 if enviar:
     st.session_state.pop("pendente", None)
     try:
-        local = limpar("Local: "+local)[7:]
+        local = limpar("Local: " + local)[7:]
         if len(local.strip()) < 3:
             raise ValueError("Informe uma referência.")
-        uso = [0,0]
+        uso = [0, 0]
         texto = limpar(relato)
         with st.spinner("Classificando solicitação…"):
-            c,u = analisar(texto, modo, uso, not online)
-        st.session_state.pendente = (uuid.uuid4().hex, local, texto, c,u,sum(uso))
+            c, u = analisar(texto, modo, uso, not online)
+        st.session_state.pendente = (uuid.uuid4().hex, local, texto, c, u, sum(uso))
     except ValueError as e:
         st.error(str(e))
     except Exception as exc:
         st.error(diagnostico(exc))
 if "pendente" in st.session_state:
-    pid, lugar, texto, c,u,tokens = st.session_state.pendente
+    pid, lugar, texto, c, u, tokens = st.session_state.pendente
     st.subheader("Confira antes de encaminhar")
-    st.text(lugar+" — "+texto)
+    st.text(lugar + " — " + texto)
     st.caption(f"Proposta inicial • {c} / {u} • {tokens} tokens")
-    categoria = st.selectbox("Problema", list(SETORES), list(SETORES).index(c), key=pid+"c")
-    nivel = st.selectbox("Urgência", NIVEIS, NIVEIS.index(u), key=pid+"u")
+    categoria = st.selectbox(
+        "Problema", list(SETORES), list(SETORES).index(c), key=pid + "c"
+    )
+    nivel = st.selectbox("Urgência", NIVEIS, NIVEIS.index(u), key=pid + "u")
     setor = SETORES[categoria]
-    st.write("Destino sugerido", setor)
+    st.write("Reclamação direcionada ao órgão responsável", setor)
     if nivel == "crítica":
         st.warning("Requer atenção imediata. A fila é apenas simulada.")
     if st.button("Confirmar e colocar na fila local", type="primary"):
-        registrar(pid,lugar,texto,categoria,nivel)
-        st.session_state.setdefault("historico",[]).append(f"{setor} • {nivel}\n{pid}")
+        registrar(pid, lugar, texto, categoria, nivel)
+        st.session_state.setdefault("historico", []).append(f"{setor} • {nivel}\n{pid}")
         del st.session_state.pendente
-        st.success(f"Registrado em {setor} • Protocolo {pid}")
+        st.success(f"Reclamação registrada para encaminhamento a {setor} • Protocolo {pid}")
 
 
 @st.cache_data(show_spinner=False, ttl=600)
 def validar_grafos():
     import unittest
     from test_grafos import Grafos
+
     resultado = unittest.TestResult()
     Grafos("test_caminhos").run(resultado)
     return resultado.wasSuccessful() and not resultado.skipped
+
 
 if validar_grafos():
     st.sidebar.caption("3 grafos validados com modelo simulado")
@@ -118,19 +128,23 @@ if online:
         rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
         if st.button(rotulo):
             resultados = {}
-            st.session_state.pop("avaliacao",None)
+            st.session_state.pop("avaliacao", None)
             progresso = st.progress(0)
             for i, arquitetura in enumerate(MODOS):
-                linhas = st.session_state.setdefault("parcial",{}).setdefault(arquitetura,[])
-                for j,(relato_teste,cat,urg) in enumerate(casos):
+                linhas = st.session_state.setdefault("parcial", {}).setdefault(
+                    arquitetura, []
+                )
+                for j, (relato_teste, cat, urg) in enumerate(casos):
                     if j < len(linhas):
                         continue
-                    uso_teste = [0,0]
+                    uso_teste = [0, 0]
                     inicio = time.perf_counter()
                     try:
-                        pred = analisar(relato_teste,arquitetura,uso_teste)
+                        pred = analisar(relato_teste, arquitetura, uso_teste)
                     except Exception as exc:
-                        st.error(f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. {diagnostico(exc)}")
+                        st.error(
+                            f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. {diagnostico(exc)}"
+                        )
                         st.stop()
                     linhas.append(dict(texto=relato_teste,esperado=[cat,urg],obtido=pred,
                         erro=None,acerto=pred==(cat,urg),segundos=time.perf_counter()-inicio,
@@ -144,11 +158,19 @@ if online:
             st.session_state.avaliacao = dict(modelo=MODELO,tarifas=TARIFAS,resultados=resultados)
         if "avaliacao" in st.session_state:
             dados = st.session_state.avaliacao
-            for nome,item in dados["resultados"].items():
+            for nome, item in dados["resultados"].items():
                 m = item["resumo"]
-                st.text(f'{nome} | {m["acerto"]:.2%} | {m["segundos"]:.3f} s | {m["tokens"]:.2f} tokens | US$ {m["usd"]:.8f}')
+                st.text(
+                    f'{nome} | {m["acerto"]:.2%} | {m["segundos"]:.3f} s | {m["tokens"]:.2f} tokens | US$ {m["usd"]:.8f}'
+                )
                 for linha in item["casos"]:
                     if not linha["acerto"]:
-                        st.text(f'{linha["texto"]} | esperado {linha["esperado"]} | obtido {linha["obtido"]}')
-            st.download_button("Baixar resultados",json.dumps(dados,ensure_ascii=False,indent=2),
-                               "resultados.json","application/json")
+                        st.text(
+                            f'{linha["texto"]} | esperado {linha["esperado"]} | obtido {linha["obtido"]}'
+                        )
+            st.download_button(
+                "Baixar resultados",
+                json.dumps(dados, ensure_ascii=False, indent=2),
+                "resultados.json",
+                "application/json",
+            )
