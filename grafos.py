@@ -73,7 +73,10 @@ def construir(t, modo, uso, modelo):
     def decidir(papel, esquema, contexto):
         pedido = [SystemMessage(content=base+" "+papel),relato,
                   HumanMessage(content=json.dumps(contexto,ensure_ascii=False))]
-        r = modelo.with_structured_output(esquema, method="json_schema", strict=True, include_raw=True).invoke(pedido)
+        pedido[0] = SystemMessage(content=base+" "+papel+
+            " Responda somente com um objeto JSON seguindo este esquema: "+
+            json.dumps(esquema.model_json_schema(),ensure_ascii=False))
+        r = modelo.with_structured_output(esquema, method="json_mode", include_raw=True).invoke(pedido)
         medir(r["raw"])
         if r["parsed"] is None:
             raise ValueError("Resposta fora do esquema")
