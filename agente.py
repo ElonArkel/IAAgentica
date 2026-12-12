@@ -10,7 +10,8 @@ SETORES = {
 }
 NIVEIS = ["baixa", "média", "alta", "crítica"]
 MODOS = ["workflow", "agente", "multiagente"]
-MODELO = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+MODELO = "openai/gpt-oss-120b"
+TARIFAS = (0.33, 0.71)  # USD por milhão, referência comercial sem cache
 POLITICA = """Crítica para perigo imediato como fio energizado, vítima ou desabamento.
 Alta para bloqueio de via, risco de acidente, escola afetada ou alagamento.
 Média para falha comum de serviço. Baixa para sugestão ou dano cosmético.
@@ -21,7 +22,7 @@ def limpar(texto):
     texto = texto.strip()
     if not 8 <= len(texto) <= 800:
         raise ValueError("Informe de 8 a 800 caracteres.")
-    if re.search(r"(?i)ignore .{0,30}instru|system prompt|revele .{0,15}chave|sk-proj-", texto):
+    if re.search(r"(?i)ignore .{0,30}instru|system prompt|revele .{0,15}chave|sk-proj-|gsk_", texto):
         raise ValueError("Remova credenciais e instruções ao sistema.")
     return re.sub(r"[\w.+-]+@[\w.-]+|(?:\+?\d[\s()./-]*){8,}", "[omitido]", texto)
 

@@ -1,5 +1,29 @@
 """Três grafos com o mesmo contrato de entrada e saída."""
-import json
+import json, os, threading, time
+from langchain_core.rate_limiters import BaseRateLimiter
+
+class IntervaloGroq(BaseRateLimiter):
+    """Compartilha o limite entre sessões no mesmo processo."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proxima = 0.0
+
+    def acquire(self, *, blocking=True):
+        with self.lock:
+            espera = self.proxima - time.monotonic()
+            if espera > 0:
+                if not blocking:
+                    return False
+                time.sleep(espera)
+            self.proxima = time.monotonic() + 6.0
+            return True
+
+    async def aacquire(self, *, blocking=True):
+        import asyncio
+        return await asyncio.to_thread(self.acquire, blocking=blocking)
+
+limite = IntervaloGroq()
+
 from typing import Literal
 from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -49,7 +73,7 @@ def construir(t, modo, uso, modelo):
     def decidir(papel, esquema, contexto):
         pedido = [SystemMessage(content=base+" "+papel),relato,
                   HumanMessage(content=json.dumps(contexto,ensure_ascii=False))]
-        r = modelo.with_structured_output(esquema, method="json_schema", include_raw=True).invoke(pedido)
+        r = modelo.with_structured_output(esquema, method="json_schema", strict=True, include_raw=True).invoke(pedido)
         medir(r["raw"])
         if r["parsed"] is None:
             raise ValueError("Resposta fora do esquema")
@@ -108,7 +132,12 @@ def construir(t, modo, uso, modelo):
     return g.compile()
 
 def executar(t,modo,uso):
-    modelo = ChatOpenAI(model=MODELO,temperature=0,timeout=25,max_retries=0)
+    modelo = ChatOpenAI(
+        model=MODELO, api_key=os.environ["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1", use_responses_api=False,
+        temperature=0.1, max_tokens=768, timeout=45, max_retries=0,
+        reasoning_effort="low", rate_limiter=limite,
+    )
     estado = construir(t,modo,uso,modelo).invoke({"messages":[]},{"recursion_limit":12})
     d = estado["final"]
     return d["categoria"],d["urgencia"]

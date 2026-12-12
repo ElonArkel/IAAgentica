@@ -1,4 +1,4 @@
-from agente import analisar, MODOS, MODELO
+from agente import analisar, MODOS, MODELO, TARIFAS
 import time, os, json
 from pathlib import Path
 casos = [
@@ -15,9 +15,9 @@ casos = [
  ("Rua às escuras desde ontem","iluminação","média"),
  ("Lixo na praça e poste com fio energizado","iluminação","crítica")]
 if __name__ == "__main__":
-    entrada,saida = [float(os.environ[n]) for n in ("USD_ENTRADA","USD_SAIDA")]
-    if not os.getenv("OPENAI_API_KEY"):
-        raise SystemExit("Configure OPENAI_API_KEY")
+    entrada,saida = TARIFAS
+    if not os.getenv("GROQ_API_KEY"):
+        raise SystemExit("Configure GROQ_API_KEY")
     resultados = {}
     for modo in MODOS:
         linhas = []

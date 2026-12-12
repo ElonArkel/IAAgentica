@@ -18,6 +18,8 @@ def diagnostico(exc):
     for _ in range(4):
         if exc is None:
             break
+        if getattr(exc, "status_code", None) == 429:
+            return "Limite da Groq atingido. Confira a cota e retome a avaliação mais tarde."
         for codigo, mensagem in causas.items():
             if codigo == getattr(exc,"code",None) or codigo in str(exc):
                 return f"{mensagem} ({codigo})"
@@ -28,13 +30,17 @@ st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
 st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à prefeitura")
 st.info("Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências.")
-online = bool(os.getenv("OPENAI_API_KEY") and os.getenv("APP_PASSWORD"))
+online = bool(os.getenv("GROQ_API_KEY") and os.getenv("APP_PASSWORD"))
 senha = os.getenv("APP_PASSWORD")
+if not os.getenv("GROQ_API_KEY"):
+    st.sidebar.caption("Groq pendente • configure GROQ_API_KEY nos Secrets")
+elif not senha:
+    st.sidebar.caption("Defina APP_PASSWORD nos Secrets para ativar a Groq.")
 if online and senha:
     digitada = st.sidebar.text_input("Senha da equipe",type="password")
     online = hmac.compare_digest(digitada.encode(),senha.encode())
     if not online:
-        st.sidebar.caption("Informe a senha para liberar chamadas pagas.")
+        st.sidebar.caption("Informe a senha para usar a Groq.")
 fixo = os.getenv("ARQUITETURA")
 modo = fixo if fixo in MODOS else st.sidebar.selectbox("Arquitetura", MODOS, disabled=not online)
 if online:
@@ -42,7 +48,7 @@ if online:
 st.sidebar.subheader("Meus protocolos")
 for registro in st.session_state.get("historico",[]):
     st.sidebar.text(registro)
-st.sidebar.write("OpenAI ativa" if online else "Demonstração por regras locais, sem IA")
+st.sidebar.write("Groq configurada • GPT-OSS 120B" if online else "Demonstração por regras locais, sem IA")
 with st.form("entrada"):
     local = st.text_input("Bairro e referência pública", max_chars=120)
     relato = st.text_area("O que aconteceu?", max_chars=800, placeholder="Uma cratera bloqueia o acesso à escola.")
@@ -95,12 +101,12 @@ else:
 
 if online:
     import json, time
-    from avaliar import casos, MODELO
+    from avaliar import casos, MODELO, TARIFAS
     with st.expander("Laboratório • comparar arquiteturas"):
-        st.write("12 casos por arquitetura. Até 84 chamadas pagas. Não envie outros formulários durante a execução.")
-        st.caption(f"{MODELO} • custo estimado em USD por solicitação, sem desconto de cache.")
+        st.write("12 casos por arquitetura. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução.")
+        st.caption(f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas.")
         rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
-        if MODELO == "gpt-4.1-mini" and st.button(rotulo):
+        if st.button(rotulo):
             resultados = {}
             st.session_state.pop("avaliacao",None)
             progresso = st.progress(0)
@@ -118,14 +124,14 @@ if online:
                         st.stop()
                     linhas.append(dict(texto=relato_teste,esperado=[cat,urg],obtido=pred,
                         erro=None,acerto=pred==(cat,urg),segundos=time.perf_counter()-inicio,
-                        tokens=sum(uso_teste),usd=(0.4*uso_teste[0]+1.6*uso_teste[1])/1e6))
+                        tokens=sum(uso_teste),usd=(TARIFAS[0]*uso_teste[0]+TARIFAS[1]*uso_teste[1])/1e6))
                     progresso.progress((12*i+j+1)/36,text=f"{arquitetura} • {j+1}/12")
                 resumo = {k:sum(x[k] for x in linhas)/len(linhas)
                           for k in ("acerto","segundos","tokens","usd")}
                 resumo["falhas_api"] = 0
                 resultados[arquitetura] = dict(resumo=resumo,casos=linhas)
             st.session_state.pop("parcial",None)
-            st.session_state.avaliacao = dict(modelo=MODELO,tarifas=[0.4,1.6],resultados=resultados)
+            st.session_state.avaliacao = dict(modelo=MODELO,tarifas=TARIFAS,resultados=resultados)
         if "avaliacao" in st.session_state:
             dados = st.session_state.avaliacao
             for nome,item in dados["resultados"].items():

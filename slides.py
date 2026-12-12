@@ -43,14 +43,14 @@ pagina("Da reclamação ao protocolo","Moradores descrevem o problema e uma refe
 pagina("Três estratégias com LangGraph","Workflow: duas consultas fixas antes de uma decisão estruturada.",
        "Agente único: o modelo escolhe ferramentas conforme o relato.",
        "Multiagente: especialistas em serviço e risco enviam pareceres ao supervisor.",
-       "Todos usam OpenAI, o mesmo catálogo didático e as mesmas regras de impacto.")
+       "Todos usam Groq, o mesmo catálogo didático e as mesmas regras de impacto.")
 pagina("Quem pode encaminhar?","O modelo só consulta dados e sugere valores de uma lista fechada.",
        "O código associa cada categoria a um setor permitido.",
        "O usuário revisa a proposta e confirma a gravação no SQLite.",
        "Filtros de texto não garantem anonimato. Usamos apenas exemplos fictícios.")
 pagina("Como medir a qualidade","12 relatos sintéticos por arquitetura, incluindo casos ambíguos.",
        "Acerto exige coincidência de categoria e urgência com o gabarito.",
-       "Medimos tempo total, tokens e custo estimado por solicitação.",
+       "Medimos tempo total, tokens e custo de referência por solicitação.",
        "Erros de API contam como falhas e precisam de investigação.")
 pagina("Demonstração local","12 de 12 exemplos passaram nas regras ajustadas ao próprio gabarito.",
        "A fila rejeitou destinos desconhecidos e evitou duplicação do protocolo.",
