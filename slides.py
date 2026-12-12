@@ -43,7 +43,7 @@ pagina("Da reclamação ao protocolo","Moradores descrevem o problema e uma refe
 pagina("Três estratégias com LangGraph","Workflow: duas consultas fixas antes de uma decisão estruturada.",
        "Agente único: o modelo escolhe ferramentas conforme o relato.",
        "Multiagente: especialistas em serviço e risco enviam pareceres ao supervisor.",
-       "Todos usam Groq, o mesmo catálogo didático e as mesmas regras de impacto.")
+       "Todos usam GPT-OSS 120B via Groq, o mesmo catálogo e as mesmas regras.")
 pagina("Quem pode encaminhar?","O modelo só consulta dados e sugere valores de uma lista fechada.",
        "O código associa cada categoria a um setor permitido.",
        "O usuário revisa a proposta e confirma a gravação no SQLite.",
@@ -51,7 +51,7 @@ pagina("Quem pode encaminhar?","O modelo só consulta dados e sugere valores de 
 pagina("Como medir a qualidade","12 relatos sintéticos por arquitetura, incluindo casos ambíguos.",
        "Acerto exige coincidência de categoria e urgência com o gabarito.",
        "Medimos tempo total, tokens e custo de referência por solicitação.",
-       "Erros de API contam como falhas e precisam de investigação.")
+       "A latência inclui a espera entre chamadas. USD indica custo comercial estimado.")
 pagina("Demonstração local","12 de 12 exemplos passaram nas regras ajustadas ao próprio gabarito.",
        "A fila rejeitou destinos desconhecidos e evitou duplicação do protocolo.",
        "Esse ensaio verifica o código local. A avaliação dos modelos é independente.")
@@ -65,8 +65,15 @@ if p.exists():
         if falhas:
             linhas.append("Exemplo de falha: "+falhas[0]["texto"])
 pagina("Resultados por solicitação",*(linhas or ["Avaliação com a API ainda pendente."]))
-pagina("Limites e decisão de implantação","A regra local marca 'não há vítima' como crítico por encontrar a palavra vítima.",
-       "Um relato com lixo e fio energizado exige priorizar o perigo imediato.",
-       "Revisar falhas críticas antes de escolher por acerto, custo e tempo.",
-       "Validar o catálogo com a prefeitura e ampliar os testes com dados anonimizados.")
+pagina("Onde a classificação falhou",
+       "Workflow: acertou os 12 setores, mas reduziu três urgências médias para baixas.",
+       "Exemplos: coleta atrasada, buraco pequeno e buraco sem risco de acidente.",
+       "Agente: reconheceu o fio energizado como crítico, mas escolheu Ouvidoria.",
+       "Multiagente: o supervisor manteve seis urgências abaixo do gabarito.")
+pagina("Escolha para o atendimento",
+       "O workflow acertou 9 de 12 casos, contra 7 do agente e 6 do multiagente.",
+       "Também consumiu menos tokens e teve a menor latência média no teste.",
+       "Uma rodada com relatos sintéticos não garante desempenho em uso real.",
+       "Próximo teste: revisar a regra de urgência média e usar casos inéditos.",
+       "Demonstração: cidade-em-dia-ufrn.streamlit.app")
 salvar()

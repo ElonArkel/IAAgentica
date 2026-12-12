@@ -48,10 +48,12 @@ if online and senha:
     online = hmac.compare_digest(digitada.encode(),senha.encode())
     if not online:
         st.sidebar.caption("Informe a senha para usar a Groq.")
-fixo = os.getenv("ARQUITETURA")
+fixo = os.getenv("ARQUITETURA", "workflow")
 modo = fixo if fixo in MODOS else st.sidebar.selectbox("Arquitetura", MODOS, disabled=not online)
 if online:
     st.sidebar.caption("LangGraph • "+modo)
+    if modo == "workflow":
+        st.sidebar.caption("Fluxo selecionado • 9 acertos em 12 casos")
 st.sidebar.subheader("Meus protocolos")
 for registro in st.session_state.get("historico",[]):
     st.sidebar.text(registro)
@@ -110,6 +112,7 @@ if online:
     import json, time
     from avaliar import casos, MODELO, TARIFAS
     with st.expander("Laboratório • comparar arquiteturas"):
+        st.markdown("[Ver resultados da avaliação de 12/12/2026](https://github.com/ElonArkel/IAAgentica/blob/main/README.md#por-que-o-atendimento-usa-workflow)")
         st.write("12 casos por arquitetura • JSON validado. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução.")
         st.caption(f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas.")
         rotulo = "Retomar avaliação" if st.session_state.get("parcial") else "Avaliar 36 solicitações"
