@@ -6,7 +6,6 @@ Projeto de IA Agêntica 2026.2 • Protótipo para moradores e atendentes de ouv
 O morador descreve um problema e informa uma referência. A interface mostra uma sugestão editável. A confirmação grava o pedido numa fila SQLite por setor, com protocolo único. Não há integração oficial. As categorias, urgências e competências são hipóteses didáticas em agente.py. A localização fica fora da chamada à OpenAI.
 
 ## Referência e implementação
-Baseado nos [notebooks de silvaan/agentic-ai](https://github.com/silvaan/agentic-ai). Implementação adaptada para solicitações municipais.
 
 | Aula ou laboratório | Aplicação em grafos.py |
 |---|---|
@@ -15,7 +14,7 @@ Baseado nos [notebooks de silvaan/agentic-ai](https://github.com/silvaan/agentic
 | 17 - Supervisor and Hierarchies | Command transfere a execução aos especialistas e devolve o controle ao supervisor |
 | Labs 04 e 05 | avaliar.py compara os três modos com os mesmos casos e ferramentas |
 
-O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. A busca é lexical, sem base vetorial. Não há servidores MCP nem comunicação A2A. O projeto não depende de uma cópia dos notebooks.
+O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. A busca é lexical, sem base vetorial. Não há servidores MCP nem comunicação A2A.
 
 ## Execução local
 Use Python 3.11 ou 3.12. Na pasta do projeto, execute python -m pip install -r requirements.txt, python -m unittest -v e python -m streamlit run app.py. Sem OPENAI_API_KEY a aplicação usa regras simples. Para ativar o modelo no PowerShell, antes de iniciar, execute
