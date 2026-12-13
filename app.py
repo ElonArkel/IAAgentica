@@ -1,7 +1,17 @@
 import uuid, os, hmac
 import streamlit as st
 from geopy.exc import GeocoderServiceError
-from agente import registrar, analisar, limpar, validar_endereco, MODOS, SETORES, NIVEIS
+from agente import (
+    registrar,
+    analisar,
+    limpar,
+    validar_endereco,
+    buscar_duplicata,
+    impulsionar_solicitacao,
+    MODOS,
+    SETORES,
+    NIVEIS,
+)
 
 
 def diagnostico(exc):
@@ -129,7 +139,7 @@ if enviar:
             local += f"\nPonto de referência: {referencia}"
         uso = [0, 0]
         texto = limpar(relato)
-        with st.spinner("Classificando solicitação…"):
+        with st.spinner("Processando solicitação…"):
             c, u = analisar(texto, modo, uso, not online)
         st.session_state.pendente = (uuid.uuid4().hex, local, texto, c, u, sum(uso))
     except ValueError as e:
@@ -144,22 +154,48 @@ if "pendente" in st.session_state:
     pid, lugar, texto, c, u, tokens = st.session_state.pendente
     st.subheader("Confira antes de encaminhar")
     st.text(lugar + "\nRelato: " + texto)
-    st.caption(f"Proposta inicial • {c} / {u} • {tokens} tokens")
-    categoria = st.selectbox(
-        "Problema", list(SETORES), list(SETORES).index(c), key=pid + "c"
-    )
-    nivel = st.selectbox("Urgência", NIVEIS, NIVEIS.index(u), key=pid + "u")
-    setor = SETORES[categoria]
-    st.write("Reclamação direcionada ao órgão responsável", setor)
-    if nivel == "crítica":
-        st.warning("Requer atenção imediata. A fila é apenas simulada.")
-    if st.button("Confirmar e colocar na fila local", type="primary"):
-        registrar(pid, lugar, texto, categoria, nivel)
-        st.session_state.setdefault("historico", []).append(f"{setor} • {nivel}\n{pid}")
-        del st.session_state.pendente
-        st.success(
-            f"Reclamação registrada para encaminhamento a {setor} • Protocolo {pid}"
+    duplicata = buscar_duplicata(lugar, texto)
+    if duplicata:
+        st.warning(
+            f"Já existem {duplicata['reclamacoes']} reclamações registradas para este problema."
         )
+        ja_registrada = any(
+            registro.splitlines()[-1] == duplicata["protocolo"]
+            for registro in st.session_state.get("historico", [])
+        )
+        if ja_registrada:
+            st.info("Essa solicitação já está em Meus protocolos; não é possível apoiar novamente.")
+        elif st.button("Apoiar solicitação existente", type="primary"):
+            total = impulsionar_solicitacao(duplicata["protocolo"])
+            if total is None:
+                st.error(
+                    "A solicitação não foi encontrada na fila local. Tente analisar novamente."
+                )
+            else:
+                st.session_state.setdefault("historico", []).append(
+                    duplicata["protocolo"]
+                )
+                del st.session_state.pendente
+                st.success(f"Solicitação apoiada. Total de reclamações: {total}.")
+    else:
+        st.caption(f"Proposta inicial • {c} / {u} • {tokens} tokens")
+        categoria = st.selectbox(
+            "Problema", list(SETORES), list(SETORES).index(c), key=pid + "c"
+        )
+        nivel = st.selectbox("Urgência", NIVEIS, NIVEIS.index(u), key=pid + "u")
+        setor = SETORES[categoria]
+        st.write("Reclamação direcionada ao órgão responsável", setor)
+        if nivel == "crítica":
+            st.warning("Requer atenção imediata. A fila é apenas simulada.")
+        if st.button("Confirmar e colocar na fila local", type="primary"):
+            registrar(pid, lugar, texto, categoria, nivel)
+            st.session_state.setdefault("historico", []).append(
+                f"{setor} • {nivel}\n{pid}"
+            )
+            del st.session_state.pendente
+            st.success(
+                f"Reclamação registrada para encaminhamento a {setor} • Protocolo {pid}"
+            )
 
 # Renderiza o histórico depois da confirmação para mostrar o protocolo recém-criado.
 for registro in st.session_state.get("historico", []):

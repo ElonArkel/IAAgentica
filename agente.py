@@ -101,12 +101,80 @@ def registrar(pid, local, relato, categoria, urgencia, banco="fila.db"):
     with closing(sqlite3.connect(banco)) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS fila(
             protocolo TEXT PRIMARY KEY, local TEXT, relato TEXT, categoria TEXT,
-            urgencia TEXT, setor TEXT, criado TEXT DEFAULT CURRENT_TIMESTAMP)""")
+            urgencia TEXT, setor TEXT, criado TEXT DEFAULT CURRENT_TIMESTAMP,
+            reclamacoes INTEGER NOT NULL DEFAULT 1)""")
+        _garantir_coluna_reclamacoes(db)
         db.execute(
-            "INSERT OR IGNORE INTO fila VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)",
+            "INSERT OR IGNORE INTO fila "
+            "(protocolo,local,relato,categoria,urgencia,setor) VALUES(?,?,?,?,?,?)",
             (pid, local, relato, categoria, urgencia, SETORES[categoria]),
         )
     return pid
+
+
+def _garantir_coluna_reclamacoes(db):
+    colunas = {linha[1] for linha in db.execute("PRAGMA table_info(fila)")}
+    if "reclamacoes" not in colunas:
+        db.execute(
+            "ALTER TABLE fila ADD COLUMN reclamacoes INTEGER NOT NULL DEFAULT 1"
+        )
+
+
+def buscar_duplicata(local, relato, banco="fila.db"):
+    """Localiza solicitação com endereço e relato iguais na fila local."""
+    from contextlib import closing
+    from pathlib import Path
+
+    if not Path(banco).exists():
+        return None
+
+    def chave(texto):
+        return re.sub(r"[^a-z0-9]+", " ", normalizar(texto)).strip()
+
+    def endereco_de(local_salvo):
+        linhas = local_salvo.splitlines()
+        return next(
+            (linha.partition(":")[2].strip() for linha in linhas
+             if linha.lower().startswith("endereço:")),
+            linhas[0] if linhas else local_salvo,
+        )
+
+    endereco_alvo = chave(endereco_de(local))
+    relato_alvo = chave(relato)
+    with closing(sqlite3.connect(banco)) as db, db:
+        tabela = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fila'"
+        ).fetchone()
+        if not tabela:
+            return None
+        _garantir_coluna_reclamacoes(db)
+        registros = db.execute(
+            "SELECT protocolo, local, relato, reclamacoes "
+            "FROM fila ORDER BY criado DESC"
+        ).fetchall()
+
+    for protocolo, local_salvo, relato_salvo, reclamacoes in registros:
+        if (chave(endereco_de(local_salvo)) == endereco_alvo
+                and chave(relato_salvo) == relato_alvo):
+            return {"protocolo": protocolo, "reclamacoes": reclamacoes}
+    return None
+
+
+def impulsionar_solicitacao(protocolo, banco="fila.db"):
+    """Incrementa a contagem de reclamações de uma solicitação existente."""
+    from contextlib import closing
+
+    with closing(sqlite3.connect(banco)) as db, db:
+        _garantir_coluna_reclamacoes(db)
+        cursor = db.execute(
+            "UPDATE fila SET reclamacoes = reclamacoes + 1 WHERE protocolo = ?",
+            (protocolo,),
+        )
+        if cursor.rowcount == 0:
+            return None
+        return db.execute(
+            "SELECT reclamacoes FROM fila WHERE protocolo = ?", (protocolo,)
+        ).fetchone()[0]
 
 
 def analisar(texto, modo, uso, offline=False):
