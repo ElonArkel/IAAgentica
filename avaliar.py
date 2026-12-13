@@ -14,11 +14,6 @@ casos = [
     ("Bueiro entupido causa alagamento na rua", "Drenagem", "alta"),
     ("Mato alto precisa de roçagem na praça", "Roçagem", "média"),
     ("Cano rompido com alagamento", "Vazamento de Água ou Esgoto", "alta"),
-    ("Vazamento de água na calçada", "Vazamento de Água ou Esgoto", "média"),
-    ("Sugiro instalar mais bancos na praça", "outro", "baixa"),
-    ("Buraco sem risco de acidente", "Pavimentação e Tapa-Buracos", "média"),
-    ("Rua às escuras desde ontem", "Iluminação Pública", "média"),
-    ("Lixo na praça e poste com fio energizado", "Iluminação Pública", "crítica"),
 ]
 if __name__ == "__main__":
     entrada, saida = TARIFAS

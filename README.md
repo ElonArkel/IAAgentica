@@ -13,9 +13,12 @@ O morador descreve um problema e informa endereço, bairro, cidade e, opcionalme
 | 10 - Agents with LangGraph | MessagesState, bind_tools, ToolNode, arestas condicionais e limite de rodadas |
 | 17 - Supervisor and Hierarchies | Command transfere a execução aos especialistas e devolve o controle ao supervisor |
 | RAG | rag.py extrai páginas de serviços da Carta da URBANA, divide em trechos e recupera referências por BM25 para compor o contexto do modelo |
+| MCP | mcp_servidor.py expõe ferramentas de catálogo, prioridade e busca na Carta; mcp_cliente.py mantém a sessão local usada pelos grafos |
 | Labs 04 e 05 | avaliar.py compara os três modos com os mesmos casos e ferramentas |
 
-O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. O RAG usa recuperação lexical BM25 sobre a Carta de Serviços da URBANA, sem embeddings ou base vetorial. O modelo recebe os trechos e suas páginas como contexto; a interface exibe as referências recuperadas. O documento contém informações operacionais antigas, usadas apenas para identificar o escopo dos serviços. Não há servidores MCP nem comunicação A2A.
+O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. O RAG usa recuperação lexical BM25 sobre a Carta de Serviços da URBANA, sem embeddings ou base vetorial. O modelo recebe os trechos e suas páginas como contexto; a interface exibe referências quando o destino sugerido é URBANA. O documento contém informações operacionais antigas, usadas apenas para identificar o escopo dos serviços.
+
+O cliente MCP inicia o servidor local por stdio e mantém uma sessão compartilhada pelo processo. As ferramentas recebem o relato fixado pelo código, sem deixar o modelo escolher argumentos. `CIDADE_MCP=0` desativa o transporte MCP e chama as mesmas funções diretamente. O servidor não recebe credenciais da Groq nem senha do app. O projeto não implementa comunicação A2A.
 
 ## Execução local
 Use Python 3.11 ou 3.12. Na pasta do projeto, execute python -m pip install -r requirements.txt, python -m unittest -v e python -m streamlit run app.py. Sem GROQ_API_KEY ou APP_PASSWORD a aplicação usa regras simples. Para ativar o modelo no PowerShell, antes de iniciar, execute
@@ -33,7 +36,7 @@ O cliente ChatOpenAI usa o [endpoint compatível da Groq](https://console.groq.c
 O workflow sempre busca palavras-chave e estima impacto antes de classificar. O agente escolhe consultas via function calling, com até três rodadas. No multiagente dois especialistas recebem contextos separados e o supervisor revisa os pareceres. A mesma política, o mesmo modelo e as mesmas funções permitem comparar o efeito da orquestração. A separação por papéis aumenta chamadas e pode propagar erros. Os destinos são definidos pelo código para impedir que o modelo escolha endereços externos.
 
 ## Avaliação
-Execute python avaliar.py com a chave ativa. A avaliação atual usa 15 relatos sintéticos por arquitetura, até 105 chamadas à Groq. O acerto exige categoria e urgência corretas simultaneamente. O setor decorre da categoria. resultados.json guarda casos, falhas e médias por solicitação. Custo estimado sem descontos de cache, limitado ao consumo retornado pela API. Falhas contam como erro. Repita se houver indisponibilidade. Priorize acerto, examine erros críticos e desempate por custo e latência. O conjunto pequeno e a ordem fixa limitam generalizações. Os testes locais cobrem regras, filtragem, proteção parcial de dados, persistência e os três grafos com modelo simulado. As regras foram ajustadas aos exemplos, logo isso não mede generalização. A tabela e resultados.json abaixo registram a rodada histórica de 12 casos, anterior ao RAG e à expansão das categorias. Execute python slides.py para gerar slides.pdf com as métricas disponíveis.
+Execute `python avaliar.py` com a chave ativa. A avaliação usa 10 relatos sintéticos por arquitetura, totalizando 30 execuções de classificação. Cada execução pode gerar mais de uma chamada ao modelo, especialmente nos modos agente e multiagente. O acerto exige categoria e urgência corretas simultaneamente; o setor decorre da categoria. `resultados.json` é atualizado com os casos, falhas e médias por solicitação. O custo é uma estimativa sem descontos de cache, calculada sobre o consumo informado pela API. Falhas contam como erro. A ordem dos casos é fixa; o conjunto pequeno não mede generalização. Os resultados existentes foram gerados com uma versão anterior de 15 casos e não representam a lista atual: rode a avaliação novamente antes de divulgar métricas. Os testes locais cobrem regras, filtragem, proteção parcial de dados, persistência e os três grafos com modelo simulado. As regras foram ajustadas aos exemplos, portanto os testes também não medem generalização.
 
 ## Limites e deploy
 O filtro de comandos e a remoção parcial de dados pessoais são insuficientes para dados reais. Os testes incluem negação, múltiplas ocorrências e linguagem indireta. A expressão “não há vítima” ainda aciona urgência crítica na busca por palavras. A confirmação humana permite corrigir ambos. Somente o botão grava na fila. Não publique o banco.
@@ -48,29 +51,8 @@ O filtro de comandos e a remoção parcial de dados pessoais são insuficientes 
         APP_PASSWORD = "senha longa exclusiva"
 
 5. Clique em Deploy. Teste com dados fictícios, confira o indicador LangGraph e confirme um protocolo. O SQLite pode ser perdido ao reiniciar a hospedagem. Não é um serviço de emergência.
-6. Para a avaliação, execute localmente com a chave em variável de ambiente. No PowerShell execute python avaliar.py e python slides.py. Atualize a tabela e a conclusão do relatório com resultados.json. O seletor de modo começa em workflow; com a Groq autenticada, escolha Workflow, Agente único ou Multiagente na barra lateral. Envie os slides atualizados ao GitHub.
+6. Para a avaliação, execute localmente com a chave em variável de ambiente e rode `python avaliar.py`. Com a Groq autenticada, escolha Workflow, Agente único ou Multiagente na barra lateral. A avaliação não roda no deploy; faça-a localmente e atualize os resultados publicados manualmente.
 
 **URL de demonstração** — https://cidade-em-dia-ufrn.streamlit.app/
-
-| Modo | Acerto conjunto | Tokens médios | Segundos médios | USD médio |
-|---|---|---|---|---|
-| Workflow | 9/12 (75,00%) | 501,17 | 5,533 | 0,00022125 |
-| Agente | 7/12 (58,33%) | 1.195,08 | 17,027 | 0,00049102 |
-| Multiagente | 6/12 (50,00%) | 1.224,08 | 17,982 | 0,00050959 |
-
-### Por que o atendimento usa workflow
-
-Os resultados abaixo foram coletados antes da inclusão do RAG da Carta da URBANA e da expansão das categorias. Eles registram uma rodada de 12 casos e não medem a versão atual.
-
-[Resultados individuais](resultados.json) · [Apresentação](slides.pdf) · [Código avaliado](https://github.com/ElonArkel/IAAgentica/tree/5e768eeb03e2033d5a54f7c4cb1e715be19e88b2)
-
-Em 12/12/2026, executamos 36 análises pelo Streamlit com GPT-OSS 120B na Groq. O workflow obteve mais acertos com menos tokens e menor espera média. A aplicação usa esse fluxo por padrão e o laboratório autenticado mantém as três estratégias para comparação.
-
-- O workflow acertou 12 categorias e 9 urgências. Rebaixou de média para baixa a prioridade de um buraco pequeno, de uma coleta atrasada e de um buraco sem risco de acidente.
-- O agente acertou 11 categorias e 8 urgências. No caso de lixo e fio energizado, reconheceu a urgência crítica, mas escolheu Ouvidoria em vez de Iluminação Pública.
-- O multiagente acertou 12 categorias e 6 urgências. Todas as divergências foram de média para baixa. A revisão do supervisor não resolveu esse problema.
-- O conjunto é pequeno, sintético e foi executado apenas uma vez na ordem apresentada. A primeira chamada do fluxo fixo teve menos espera. A comparação inclui o controle de requisições e não isola o tempo de inferência.
-
-Antes do lote, a API rejeitou requisições com esquema estrito. A execução registrada usa modo JSON e validação local. Não foram incluídas as tentativas preliminares nem o teste de Igapó. Os 36 casos registrados terminaram sem erro da API. Os custos são estimativas comerciais. Para uma nova rodada, explicitar que falhas comuns de manutenção têm urgência média e avaliar com relatos inéditos revisados por atendentes.
 
 Em operação real seriam necessários autenticação de operadores, limites de uso, banco persistente, política de retenção e integração autorizada com a prefeitura.
