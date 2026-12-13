@@ -237,6 +237,57 @@ if validar_grafos():
 else:
     st.sidebar.warning("Falha no autoteste dos grafos")
 
+with st.expander("Integração A2A • agente externo"):
+    st.write(
+        "Aqui a interface faz o papel de outro agente, como o de uma ouvidoria: "
+        "descobre o Cidade em Dia pelo Agent Card e delega a triagem pelo protocolo A2A. "
+        "O servidor A2A roda dentro deste app, numa porta interna."
+    )
+    st.caption(
+        f"Modo da barra lateral ({rotulos_modo[modo]}) com a Groq"
+        if online
+        else "Sem a senha da equipe, o servidor A2A usa só as regras locais."
+    )
+    with st.form("a2a"):
+        relato_a2a = st.text_area(
+            "Relato recebido pela ouvidoria",
+            max_chars=800,
+            placeholder="Poste com fio energizado no chão.",
+        )
+        delegar_a2a = st.form_submit_button("Delegar via A2A")
+    if delegar_a2a:
+        from a2a_interface import demonstrar
+
+        try:
+            with st.spinner("Enviando mensagem A2A…"):
+                r = demonstrar(relato_a2a.strip(), modo, online)
+        except Exception as exc:
+            st.error(f"Falha na chamada A2A ({type(exc).__name__}).")
+        else:
+            card = r["card"]
+            st.markdown("**1. Agent Card descoberto**")
+            st.caption(f"{card['name']} • transporte {r['transporte']}")
+            st.json(
+                {
+                    "skills": [s["id"] for s in card.get("skills", [])],
+                    "autenticacao": list(card.get("securitySchemes", {})) or "nenhuma",
+                    "entrada": card.get("defaultInputModes"),
+                    "saida": card.get("defaultOutputModes"),
+                },
+                expanded=False,
+            )
+            st.markdown("**2. Estado da Task**")
+            if r["estado"] == "TASK_STATE_COMPLETED":
+                st.success(r["estado"])
+            else:
+                st.warning(r["estado"])
+            st.markdown("**3. Resposta do agente**")
+            st.json(r["dados"])
+            st.info(
+                "Nenhum protocolo foi gravado. Pelo A2A o agente só sugere; "
+                "o registro exige a confirmação humana no formulário acima."
+            )
+
 if online:
     import json, time
     from avaliar import casos, MODELO, TARIFAS

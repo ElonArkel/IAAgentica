@@ -33,6 +33,7 @@ O supervisor roteia em ordem determinística e usa o modelo para revisar a decis
 | avaliar.py | Avaliação dos três modos com os mesmos casos |
 | a2a_servidor.py | Servidor A2A que publica a triagem para outros agentes |
 | a2a_cliente.py | Cliente A2A de demonstração (agente externo que delega um relato) |
+| a2a_interface.py | Servidor A2A interno e chamada usados pela seção A2A da interface |
 | test_agente.py, test_grafos.py, test_mcp.py, test_a2a.py | Testes locais |
 | documentos/ | Carta de Serviços da URBANA (PDF) |
 
@@ -88,7 +89,7 @@ Execução local, em dois terminais:
     python a2a_servidor.py
     python a2a_cliente.py "Poste com fio energizado no chão" workflow
 
-`A2A_PORTA` (padrão 8100), `A2A_HOST` (padrão 127.0.0.1) e `A2A_URL` ajustam o endereço anunciado no card. `test_a2a.py` sobe o servidor em memória e verifica o card, a triagem, a recusa de injeção e de modo desconhecido e a exigência do token. O servidor A2A não faz parte do deploy no Streamlit Community Cloud, que expõe apenas a porta da interface; ele roda localmente ou em outra hospedagem.
+`A2A_PORTA` (padrão 8100), `A2A_HOST` (padrão 127.0.0.1) e `A2A_URL` ajustam o endereço anunciado no card. `test_a2a.py` sobe o servidor em memória e verifica o card, a triagem, a recusa de injeção e de modo desconhecido e a exigência do token. O Streamlit Community Cloud expõe apenas a porta da interface, então o A2A não fica aberto a agentes de fora no deploy. Para a demonstração, a seção **Integração A2A • agente externo** do app (`a2a_interface.py`) sobe o mesmo servidor numa porta interna de 127.0.0.1 e faz o papel do agente da ouvidoria: lê o Agent Card, envia o relato por JSON-RPC e mostra o estado da Task e o artefato. Com a senha da equipe, esse servidor usa um token aleatório gerado no processo, nunca exibido, e a Groq; sem a senha, usa só as regras locais. Se a porta interna não abrir, a chamada passa pelo mesmo app ASGI em memória. Nenhum protocolo é gravado por esse caminho.
 
 
 ## Segurança
