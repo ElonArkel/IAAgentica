@@ -1,4 +1,4 @@
-import uuid, os, hmac
+import uuid, os, hmac, json
 import streamlit as st
 from geopy.exc import GeocoderServiceError
 from agente import (
@@ -12,7 +12,7 @@ from agente import (
     SETORES,
     NIVEIS,
 )
-from rag import recuperar_trechos
+from mcp_cliente import ErroMCP, ativo as mcp_ativo, chamar_ferramenta, cliente as cliente_mcp
 
 
 def diagnostico(exc):
@@ -101,6 +101,11 @@ modo = st.sidebar.selectbox(
 if online:
     if modo == "workflow":
         st.sidebar.caption("Workflow selecionado • padrão do atendimento")
+    st.sidebar.caption(
+        "Ferramentas via servidor MCP"
+        if mcp_ativo()
+        else "Ferramentas por chamada direta (MCP desativado)"
+    )
 st.sidebar.write(
     "Groq configurada • GPT-OSS 120B"
     if online
@@ -141,7 +146,7 @@ if enviar:
         uso = [0, 0]
         texto = limpar(relato)
         with st.spinner("Processando solicitação…"):
-            trechos = recuperar_trechos(texto)
+            trechos = json.loads(chamar_ferramenta("buscar_trechos_carta", texto))
             c, u = analisar(texto, modo, uso, not online, trechos)
         st.session_state.pendente = (
             uuid.uuid4().hex, local, texto, c, u, sum(uso), trechos
@@ -150,6 +155,8 @@ if enviar:
         st.error(f"Não foi possível carregar a Carta de Serviços da URBANA: {e}")
     except ValueError as e:
         st.error(str(e))
+    except ErroMCP as e:
+        st.error(f"Ferramenta MCP indisponível: {e}")
     except GeocoderServiceError:
         st.error(
             "O serviço de validação de endereços está indisponível. Tente novamente mais tarde."
@@ -244,6 +251,11 @@ if online:
         st.caption(
             f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas."
         )
+        if st.button("Listar ferramentas do servidor MCP"):
+            try:
+                st.write(cliente_mcp.listar())
+            except ErroMCP as e:
+                st.error(str(e))
         rotulo = (
             "Retomar avaliação"
             if st.session_state.get("parcial")
