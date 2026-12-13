@@ -101,12 +101,12 @@ modo = st.sidebar.selectbox(
 if online:
     if modo == "workflow":
         st.sidebar.caption("Workflow selecionado • padrão do atendimento")
-st.sidebar.subheader("Meus protocolos")
 st.sidebar.write(
     "Groq configurada • GPT-OSS 120B"
     if online
     else "Demonstração por regras locais, sem IA"
 )
+st.sidebar.subheader("Meus protocolos")
 with st.form("entrada"):
     endereco = st.text_input("Endereço", max_chars=160)
     bairro = st.text_input("Bairro", max_chars=100)
