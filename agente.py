@@ -1,5 +1,6 @@
 import os, re, json, unicodedata
 import sqlite3
+import threading
 
 SETORES = {
     "buraco": "SEINFRA",
@@ -16,6 +17,37 @@ POLITICA = """Crítica para perigo imediato como fio energizado, vítima ou desa
 Alta para bloqueio de via, risco de acidente, escola afetada ou alagamento.
 Média para falha comum de serviço. Baixa para sugestão ou dano cosmético.
 Se houver vários problemas, use o mais urgente. Se inconclusivo use outro."""
+_geocoder_lock = threading.Lock()
+_geocoder_proxima = 0.0
+
+
+def validar_endereco(rua, bairro, cidade):
+    """Busca rua, bairro e cidade no Nominatim; retorna None se não encontrar."""
+    import time
+    from geopy.geocoders import Nominatim
+
+    if not all(x.strip() for x in (rua, bairro, cidade)):
+        raise ValueError("Informe rua, bairro e cidade para validar o endereço.")
+
+    global _geocoder_proxima
+    with _geocoder_lock:
+        espera = _geocoder_proxima - time.monotonic()
+        if espera > 0:
+            time.sleep(espera)
+        _geocoder_proxima = time.monotonic() + 1.0
+
+    consulta = f"{rua.strip()}, {bairro.strip()}, {cidade.strip()}, Brasil"
+    geocoder = Nominatim(user_agent="cidade-em-dia-ufrn/1.0", timeout=10)
+    resultado = geocoder.geocode(consulta, exactly_one=True, country_codes="br")
+    if resultado is None:
+        return None
+    return {
+        "endereco": resultado.address,
+        "latitude": resultado.latitude,
+        "longitude": resultado.longitude,
+    }
+
+
 CAMPOS = {"categoria": list(SETORES), "urgencia": NIVEIS}
 
 

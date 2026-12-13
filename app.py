@@ -1,6 +1,7 @@
 import uuid, os, hmac
 import streamlit as st
-from agente import registrar, analisar, limpar, MODOS, SETORES, NIVEIS
+from geopy.exc import GeocoderServiceError
+from agente import registrar, analisar, limpar, validar_endereco, MODOS, SETORES, NIVEIS
 
 
 def diagnostico(exc):
@@ -47,12 +48,18 @@ def diagnostico(exc):
     return "Confira os limites, a conexão e a configuração do projeto."
 
 
+@st.cache_data(show_spinner=False, ttl=86400)
+def geocodificar_com_cache(rua, bairro, cidade):
+    return validar_endereco(rua, bairro, cidade)
+
+
 st.set_page_config(page_title="Cidade em Dia", page_icon="🏙️")
 st.title("Cidade em Dia")
 st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à prefeitura")
 st.info(
     "Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências."
 )
+st.caption("A validação consulta o OpenStreetMap (Nominatim) com rua, bairro e cidade. © contribuidores do OpenStreetMap.")
 online = bool(os.getenv("GROQ_API_KEY") and os.getenv("APP_PASSWORD"))
 senha = os.getenv("APP_PASSWORD")
 if not os.getenv("GROQ_API_KEY"):
@@ -102,7 +109,11 @@ if enviar:
             raise ValueError("Informe o bairro.")
         if not cidade:
             raise ValueError("Informe a cidade.")
-        local = f"Endereço: {endereco}\nBairro: {bairro}\nCidade: {cidade}"
+        with st.spinner("Validando endereço no OpenStreetMap…"):
+            geocodificado = geocodificar_com_cache(endereco, bairro, cidade)
+        if geocodificado is None:
+            raise ValueError("Endereço não encontrado. Confira a rua, o bairro e a cidade.")
+        local = f"Endereço: {geocodificado['endereco']}"
         if referencia:
             local += f"\nPonto de referência: {referencia}"
         uso = [0, 0]
@@ -112,6 +123,8 @@ if enviar:
         st.session_state.pendente = (uuid.uuid4().hex, local, texto, c, u, sum(uso))
     except ValueError as e:
         st.error(str(e))
+    except GeocoderServiceError:
+        st.error("O serviço de validação de endereços está indisponível. Tente novamente mais tarde.")
     except Exception as exc:
         st.error(diagnostico(exc))
 if "pendente" in st.session_state:
