@@ -3,18 +3,21 @@ import time, os, json
 from pathlib import Path
 
 casos = [
-    ("Buraco pequeno na rua lateral", "buraco", "média"),
-    ("Cratera bloqueia a avenida", "buraco", "alta"),
-    ("Poste com fio energizado no chão", "iluminação", "crítica"),
-    ("Lâmpada apagada na praça", "iluminação", "média"),
-    ("Coleta de lixo atrasada", "lixo", "média"),
-    ("Entulho bloqueia a entrada da escola", "lixo", "alta"),
-    ("Cano rompido com alagamento", "vazamento", "alta"),
-    ("Vazamento de água na calçada", "vazamento", "média"),
+    ("Buraco pequeno na rua lateral", "Pavimentação e Tapa-Buracos", "média"),
+    ("Cratera bloqueia a avenida", "Pavimentação e Tapa-Buracos", "alta"),
+    ("Árvore caída bloqueia a calçada", "Poda e Remoção de Árvores", "alta"),
+    ("Poste com fio energizado no chão", "Iluminação Pública", "crítica"),
+    ("Lâmpada apagada na praça", "Iluminação Pública", "média"),
+    ("Coleta de lixo atrasada", "Recolhimento de Resíduos Sólidos", "média"),
+    ("Entulho bloqueia a entrada da escola", "Recolhimento de Resíduos Sólidos", "alta"),
+    ("Bueiro entupido causa alagamento na rua", "Drenagem", "alta"),
+    ("Mato alto precisa de roçagem na praça", "Roçagem", "média"),
+    ("Cano rompido com alagamento", "Vazamento de Água ou Esgoto", "alta"),
+    ("Vazamento de água na calçada", "Vazamento de Água ou Esgoto", "média"),
     ("Sugiro instalar mais bancos na praça", "outro", "baixa"),
-    ("Buraco sem risco de acidente", "buraco", "média"),
-    ("Rua às escuras desde ontem", "iluminação", "média"),
-    ("Lixo na praça e poste com fio energizado", "iluminação", "crítica"),
+    ("Buraco sem risco de acidente", "Pavimentação e Tapa-Buracos", "média"),
+    ("Rua às escuras desde ontem", "Iluminação Pública", "média"),
+    ("Lixo na praça e poste com fio energizado", "Iluminação Pública", "crítica"),
 ]
 if __name__ == "__main__":
     entrada, saida = TARIFAS

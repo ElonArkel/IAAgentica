@@ -25,7 +25,10 @@ class Teste(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta:
             banco = Path(pasta) / "test.db"
             for _ in range(2):
-                registrar("abc", "Praça", "Lixo na praça", "lixo", "média", banco)
+                registrar(
+                    "abc", "Praça", "Lixo na praça",
+                    "Recolhimento de Resíduos Sólidos", "média", banco
+                )
             db = sqlite3.connect(banco)
             self.assertEqual(
                 db.execute("SELECT setor FROM fila").fetchall(), [("URBANA",)]

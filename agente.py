@@ -3,10 +3,13 @@ import sqlite3
 import threading
 
 SETORES = {
-    "buraco": "SEINFRA",
-    "iluminação": "COSERN",
-    "lixo": "URBANA",
-    "vazamento": "CAERN",
+    "Pavimentação e Tapa-Buracos": "SEINFRA",
+    "Iluminação Pública": "SEMSUR",
+    "Recolhimento de Resíduos Sólidos": "URBANA",
+    "Drenagem": "URBANA",
+    "Roçagem": "URBANA",
+    "Poda e Remoção de Árvores": "SEMSUR",
+    "Vazamento de Água ou Esgoto": "CAERN",
     "outro": "SEMSUR",
 }
 NIVEIS = ["baixa", "média", "alta", "crítica"]
@@ -70,14 +73,45 @@ def normalizar(t):
 def consultar(t):
     t = normalizar(t)
     if re.search("fio energizado|fio exposto", t):
-        return ["iluminação"]
-    grupos = [
-        "buraco|cratera|asfalto",
-        "lampada|poste|iluminacao|rua escura|as escuras",
-        "lixo|entulho|coleta|residuo",
-        "vazamento|cano|esgoto|agua",
+        return ["Iluminação Pública"]
+    padrao_recolhimento_poda = (
+        r"(recolh|retirada|coleta).{0,35}(restos?|residuos?|poda|galhos?)"
+        r"|restos? de poda|residuos? de poda|galhos? cortados"
+    )
+    if re.search(padrao_recolhimento_poda, t):
+        return ["Recolhimento de Resíduos Sólidos"]
+    padrao_poda_arvore = (
+        r"poda|podar|arvore.{0,35}(remocao|corte|risco|cair|caiu|caida|queda|poda)"
+        r"|remocao.{0,25}arvore|remover.{0,25}arvore|corte.{0,25}arvore"
+        r"|galhos?.{0,25}(risco|cair|caiu|caid|queda|remocao|cortar)"
+    )
+    if re.search(padrao_poda_arvore, t):
+        return ["Poda e Remoção de Árvores"]
+    padrao_vazamento = r"vazamento|cano|esgoto|tubulacao|agua vazando|falta de agua|sem agua"
+    padrao_infra_drenagem = r"bueiro|boca de lobo|galeria|drenagem|canal|lagoa|sarjeta|calha|poco de visita"
+    if re.search(padrao_vazamento, t) and not re.search(padrao_infra_drenagem, t):
+        return ["Vazamento de Água ou Esgoto"]
+    regras = [
+        (
+            "Pavimentação e Tapa-Buracos",
+            r"buraco|cratera|asfalto|pavimentacao|tapa[- ]?buracos?",
+        ),
+        ("Iluminação Pública", r"lampada|poste|iluminacao|rua escura|as escuras"),
+        (
+            "Recolhimento de Resíduos Sólidos",
+            r"lixo|entulho|coleta|residuo|descarte|pneu|reciclavel",
+        ),
+        (
+            "Drenagem",
+            r"bueiro|boca de lobo|galeria|drenagem|canal|lagoa|alagamento|enchente|sarjeta|calha|poco de visita",
+        ),
+        (
+            "Roçagem",
+            r"rocag|capin|mato|vegetacao|grama|ervas daninhas|varricao|varrer",
+        ),
+        ("Vazamento de Água ou Esgoto", padrao_vazamento),
     ]
-    return [c for c, p in zip(SETORES, grupos) if re.search(p, t)] or ["outro"]
+    return [categoria for categoria, padrao in regras if re.search(padrao, t)] or ["outro"]
 
 
 def risco(t):
@@ -177,7 +211,7 @@ def impulsionar_solicitacao(protocolo, banco="fila.db"):
         ).fetchone()[0]
 
 
-def analisar(texto, modo, uso, offline=False):
+def analisar(texto, modo, uso, offline=False, referencias=None):
     t = limpar(texto)
     if modo not in MODOS:
         raise ValueError("Arquitetura inválida")
@@ -185,4 +219,4 @@ def analisar(texto, modo, uso, offline=False):
         return consultar(t)[0], risco(t)
     from grafos import executar
 
-    return executar(t, modo, uso)
+    return executar(t, modo, uso, referencias)

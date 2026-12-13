@@ -12,6 +12,7 @@ from agente import (
     SETORES,
     NIVEIS,
 )
+from rag import recuperar_trechos
 
 
 def diagnostico(exc):
@@ -99,7 +100,7 @@ modo = st.sidebar.selectbox(
 )
 if online:
     if modo == "workflow":
-        st.sidebar.caption("Fluxo selecionado • 9 acertos em 12 casos")
+        st.sidebar.caption("Workflow selecionado • padrão do atendimento")
 st.sidebar.subheader("Meus protocolos")
 st.sidebar.write(
     "Groq configurada • GPT-OSS 120B"
@@ -140,8 +141,13 @@ if enviar:
         uso = [0, 0]
         texto = limpar(relato)
         with st.spinner("Processando solicitação…"):
-            c, u = analisar(texto, modo, uso, not online)
-        st.session_state.pendente = (uuid.uuid4().hex, local, texto, c, u, sum(uso))
+            trechos = recuperar_trechos(texto)
+            c, u = analisar(texto, modo, uso, not online, trechos)
+        st.session_state.pendente = (
+            uuid.uuid4().hex, local, texto, c, u, sum(uso), trechos
+        )
+    except FileNotFoundError as e:
+        st.error(f"Não foi possível carregar a Carta de Serviços da URBANA: {e}")
     except ValueError as e:
         st.error(str(e))
     except GeocoderServiceError:
@@ -151,9 +157,16 @@ if enviar:
     except Exception as exc:
         st.error(diagnostico(exc))
 if "pendente" in st.session_state:
-    pid, lugar, texto, c, u, tokens = st.session_state.pendente
+    pid, lugar, texto, c, u, tokens, trechos = st.session_state.pendente
     st.subheader("Confira antes de encaminhar")
     st.text(lugar + "\nRelato: " + texto)
+    if trechos and SETORES.get(c) == "URBANA":
+        paginas = ", ".join(str(trecho["pagina"]) for trecho in trechos)
+        with st.expander(f"Referências da Carta de Serviços da URBANA • páginas {paginas}"):
+            st.caption("A Carta pode conter dados operacionais antigos; os trechos servem como referência de escopo.")
+            for trecho in trechos:
+                st.markdown(f"**Página {trecho['pagina']}**")
+                st.write(trecho["texto"])
     duplicata = buscar_duplicata(lugar, texto)
     if duplicata:
         st.warning(
@@ -226,7 +239,7 @@ if online:
             "[Ver resultados da avaliação de 12/12/2026](https://github.com/ElonArkel/IAAgentica/blob/main/README.md#por-que-o-atendimento-usa-workflow)"
         )
         st.write(
-            "12 casos por arquitetura • JSON validado. Até 84 chamadas à Groq. Reserve cerca de 9 minutos. Não envie outros formulários durante a execução."
+            f"{len(casos)} casos por arquitetura • JSON validado. Até {len(casos) * 7} chamadas à Groq. Não envie outros formulários durante a execução."
         )
         st.caption(
             f"{MODELO} • USD de referência sem cache. No plano gratuito, não há cobrança dentro da cota. A latência inclui a espera entre chamadas."
@@ -234,7 +247,7 @@ if online:
         rotulo = (
             "Retomar avaliação"
             if st.session_state.get("parcial")
-            else "Avaliar 36 solicitações"
+            else f"Avaliar {len(MODOS) * len(casos)} solicitações"
         )
         if st.button(rotulo):
             resultados = {}
@@ -270,7 +283,8 @@ if online:
                         )
                     )
                     progresso.progress(
-                        (12 * i + j + 1) / 36, text=f"{arquitetura} • {j+1}/12"
+                        (len(casos) * i + j + 1) / (len(casos) * len(MODOS)),
+                        text=f"{arquitetura} • {j+1}/{len(casos)}",
                     )
                 resumo = {
                     k: sum(x[k] for x in linhas) / len(linhas)
