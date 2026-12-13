@@ -15,10 +15,30 @@ O morador descreve um problema e informa endereço, bairro, cidade e, opcionalme
 | RAG | rag.py extrai páginas de serviços da Carta da URBANA, divide em trechos e recupera referências por BM25 para compor o contexto do modelo |
 | MCP | mcp_servidor.py expõe ferramentas de catálogo, prioridade e busca na Carta; mcp_cliente.py mantém a sessão local usada pelos grafos |
 | Labs 04 e 05 | avaliar.py compara os três modos com os mesmos casos e ferramentas |
+| A2A | a2a_servidor.py publica a triagem como agente A2A (Agent Card + JSON-RPC); a2a_cliente.py simula outro agente que descobre o card e delega um relato |
 
 O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. O RAG usa recuperação lexical BM25 sobre a Carta de Serviços da URBANA, sem embeddings ou base vetorial. O modelo recebe os trechos e suas páginas como contexto; a interface exibe referências quando o destino sugerido é URBANA. O documento contém informações operacionais antigas, usadas apenas para identificar o escopo dos serviços.
 
-O cliente MCP inicia o servidor local por stdio e mantém uma sessão compartilhada pelo processo. As ferramentas recebem o relato fixado pelo código, sem deixar o modelo escolher argumentos. `CIDADE_MCP=0` desativa o transporte MCP e chama as mesmas funções diretamente. O servidor não recebe credenciais da Groq nem senha do app. O projeto não implementa comunicação A2A.
+O cliente MCP inicia o servidor local por stdio e mantém uma sessão compartilhada pelo processo. As ferramentas recebem o relato fixado pelo código, sem deixar o modelo escolher argumentos. `CIDADE_MCP=0` desativa o transporte MCP e chama as mesmas funções diretamente. O servidor não recebe credenciais da Groq nem senha do app.
+
+## A2A
+A triagem também está disponível para outros agentes pelo protocolo [A2A](https://a2a-protocol.org/) 1.0, com o SDK oficial `a2a-sdk`. A camada é aditiva: `a2a_servidor.py` chama `agente.analisar()`, a mesma função usada pela interface e pela avaliação, sem alterar os grafos, o MCP ou a comparação entre arquiteturas.
+
+O cenário é o de uma ouvidoria ou de outro sistema municipal com agente próprio, que recebe relatos por outros canais e precisa de uma sugestão de categoria, urgência e órgão. Esse agente lê o Agent Card em `/.well-known/agent-card.json`, encontra a skill `triar_ocorrencia` e envia uma mensagem com o relato em texto e, opcionalmente, uma parte de dados `{"modo": "workflow" | "agente" | "multiagente"}`. O padrão é `workflow`, a arquitetura adotada no atendimento. A resposta é uma Task A2A: `completed` com um artefato JSON (categoria, urgência, setor, tokens e custo estimado) ou `rejected` com o motivo.
+
+Medidas de segurança da camada A2A:
+- O relato passa pelo mesmo `limpar()` da interface: limite de tamanho, filtro de instruções ao sistema e remoção parcial de e-mails e telefones. Pedidos recusados terminam em `rejected`.
+- O modo vem de uma lista fechada. Nenhum outro campo do pedido chega às ferramentas.
+- O agente só classifica. Não grava na fila nem apoia protocolos; o registro continua exigindo a confirmação humana na interface.
+- O modelo da Groq só é usado quando o servidor tem `A2A_TOKEN` definido, e o endpoint JSON-RPC exige `Authorization: Bearer <token>`. O card continua público para descoberta e declara o esquema Bearer. Sem token, o servidor responde só com as regras locais e não consome a cota.
+- Erros internos são devolvidos apenas pelo nome da exceção, sem chaves, URLs ou pilha. O texto do relato não é devolvido.
+
+Execução local, em dois terminais:
+
+    python a2a_servidor.py
+    python a2a_cliente.py "Poste com fio energizado no chão" workflow
+
+`A2A_PORTA` (padrão 8100), `A2A_HOST` (padrão 127.0.0.1) e `A2A_URL` ajustam o endereço anunciado no card. `test_a2a.py` sobe o servidor em memória e verifica o card, a triagem, a recusa de injeção e de modo desconhecido e a exigência do token. O servidor A2A não faz parte do deploy no Streamlit Community Cloud, que expõe apenas a porta da interface; ele roda localmente ou em outra hospedagem.
 
 ## Execução local
 Use Python 3.11 ou 3.12. Na pasta do projeto, execute python -m pip install -r requirements.txt, python -m unittest -v e python -m streamlit run app.py. Sem GROQ_API_KEY ou APP_PASSWORD a aplicação usa regras simples. Para ativar o modelo no PowerShell, antes de iniciar, execute
