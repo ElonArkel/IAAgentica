@@ -59,7 +59,9 @@ st.caption("Triagem municipal • Demonstração acadêmica • Sem envio à pre
 st.info(
     "Use dados fictícios. Não inclua nomes, documentos ou contatos. Este canal não atende emergências."
 )
-st.caption("A validação consulta o OpenStreetMap (Nominatim) com rua, bairro e cidade. © contribuidores do OpenStreetMap.")
+st.caption(
+    "A validação consulta o OpenStreetMap (Nominatim) com rua, bairro e cidade. © contribuidores do OpenStreetMap."
+)
 online = bool(os.getenv("GROQ_API_KEY") and os.getenv("APP_PASSWORD"))
 senha = os.getenv("APP_PASSWORD")
 if not os.getenv("GROQ_API_KEY"):
@@ -72,13 +74,20 @@ if online and senha:
     if not online:
         st.sidebar.caption("Informe a senha para usar a Groq.")
 fixo = os.getenv("ARQUITETURA", "workflow")
-modo = (
-    fixo
-    if fixo in MODOS
-    else st.sidebar.selectbox("Arquitetura", MODOS, disabled=not online)
+modo_inicial = fixo if fixo in MODOS else "workflow"
+rotulos_modo = {
+    "workflow": "Workflow",
+    "agente": "Agente único",
+    "multiagente": "Multiagente",
+}
+modo = st.sidebar.selectbox(
+    "Modo de análise",
+    MODOS,
+    index=MODOS.index(modo_inicial),
+    format_func=lambda valor: rotulos_modo[valor],
+    disabled=not online,
 )
 if online:
-    st.sidebar.caption("LangGraph • " + modo)
     if modo == "workflow":
         st.sidebar.caption("Fluxo selecionado • 9 acertos em 12 casos")
 st.sidebar.subheader("Meus protocolos")
@@ -112,7 +121,9 @@ if enviar:
         with st.spinner("Validando endereço no OpenStreetMap…"):
             geocodificado = geocodificar_com_cache(endereco, bairro, cidade)
         if geocodificado is None:
-            raise ValueError("Endereço não encontrado. Confira a rua, o bairro e a cidade.")
+            raise ValueError(
+                "Endereço não encontrado. Confira a rua, o bairro e a cidade."
+            )
         local = f"Endereço: {geocodificado['endereco']}"
         if referencia:
             local += f"\nPonto de referência: {referencia}"
@@ -124,7 +135,9 @@ if enviar:
     except ValueError as e:
         st.error(str(e))
     except GeocoderServiceError:
-        st.error("O serviço de validação de endereços está indisponível. Tente novamente mais tarde.")
+        st.error(
+            "O serviço de validação de endereços está indisponível. Tente novamente mais tarde."
+        )
     except Exception as exc:
         st.error(diagnostico(exc))
 if "pendente" in st.session_state:

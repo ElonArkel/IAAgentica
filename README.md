@@ -47,7 +47,7 @@ O filtro de comandos e a remoção parcial de dados pessoais são insuficientes 
         APP_PASSWORD = "senha longa exclusiva"
 
 5. Clique em Deploy. Teste com dados fictícios, confira o indicador LangGraph e confirme um protocolo. O SQLite pode ser perdido ao reiniciar a hospedagem. Não é um serviço de emergência.
-6. Para a avaliação, execute localmente com a chave em variável de ambiente. No PowerShell execute python avaliar.py e python slides.py. Atualize a tabela e a conclusão do relatório com resultados.json. O padrão é workflow. ARQUITETURA pode fixar outro modo ou receber "comparar" para liberar o seletor. Envie os slides atualizados ao GitHub.
+6. Para a avaliação, execute localmente com a chave em variável de ambiente. No PowerShell execute python avaliar.py e python slides.py. Atualize a tabela e a conclusão do relatório com resultados.json. O seletor de modo começa em workflow; com a Groq autenticada, escolha Workflow, Agente único ou Multiagente na barra lateral. Envie os slides atualizados ao GitHub.
 
 **URL de demonstração** — https://cidade-em-dia-ufrn.streamlit.app/
 
