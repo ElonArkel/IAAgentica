@@ -64,11 +64,12 @@ def _usa_modelo():
     return bool(os.environ.get("GROQ_API_KEY") and _token())
 
 
-def cartao(url):
+def cartao(url, token=None):
     """Agent Card publicado em /.well-known/agent-card.json."""
+    token = _token() if token is None else token
     seguranca = {}
     requisitos = []
-    if _token():
+    if token:
         seguranca = {
             "bearer": SecurityScheme(
                 http_auth_security_scheme=HTTPAuthSecurityScheme(
@@ -134,10 +135,10 @@ def _ler_pedido(context: RequestContext):
     return texto, modo
 
 
-def triar(texto, modo):
+def triar(texto, modo, online=None):
     """Chamada síncrona à triagem existente. Retorna o artefato em dict."""
     uso = [0, 0]
-    online = _usa_modelo()
+    online = _usa_modelo() if online is None else online
     categoria, urgencia = analisar(texto, modo, uso, offline=not online)
     entrada, saida = TARIFAS
     return {
@@ -154,6 +155,9 @@ def triar(texto, modo):
 
 
 class TriagemExecutor(AgentExecutor):
+    def __init__(self, online=None):
+        self.online = online
+
     async def execute(self, context: RequestContext, event_queue: EventQueue):
         tarefa = context.current_task or Task(
             id=context.task_id,
@@ -168,7 +172,7 @@ class TriagemExecutor(AgentExecutor):
             texto, modo = _ler_pedido(context)
             await atualizador.start_work()
             # analisar() é síncrono (LangGraph .invoke + cliente MCP próprio).
-            resultado = await asyncio.to_thread(triar, texto, modo)
+            resultado = await asyncio.to_thread(triar, texto, modo, self.online)
         except ValueError as e:
             # Entrada recusada pelos guardrails: mensagem curta e conhecida.
             await atualizador.reject(
@@ -193,27 +197,31 @@ class TriagemExecutor(AgentExecutor):
         await atualizador.cancel()
 
 
-def criar_app(url="http://localhost:8100/"):
-    card = cartao(url)
+def criar_app(url="http://localhost:8100/", token=None):
+    """Monta o app ASGI. token=None lê A2A_TOKEN; "" desliga o token (só regras)."""
+    token = _token() if token is None else token
+    card = cartao(url, token)
+    online = bool(os.environ.get("GROQ_API_KEY") and token)
     manipulador = DefaultRequestHandlerV2(
-        agent_executor=TriagemExecutor(),
+        agent_executor=TriagemExecutor(online),
         task_store=InMemoryTaskStore(),
         agent_card=card,
     )
     rotas = create_agent_card_routes(card) + create_jsonrpc_routes(
         manipulador, rpc_url=CAMINHO_RPC
     )
-    return ExigirToken(Starlette(routes=rotas))
+    return ExigirToken(Starlette(routes=rotas), token)
 
 
 class ExigirToken:
     """Middleware ASGI: o Agent Card é público (descoberta); o RPC exige token."""
 
-    def __init__(self, app):
+    def __init__(self, app, token=""):
         self.app = app
+        self.token = token
 
     async def __call__(self, scope, receive, send):
-        token = _token()
+        token = self.token
         if (
             scope["type"] == "http"
             and token
