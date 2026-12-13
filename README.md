@@ -15,8 +15,9 @@ O morador descreve um problema e informa endereço, bairro, cidade e, opcionalme
 | RAG | rag.py extrai páginas de serviços da Carta da URBANA, divide em trechos e recupera referências por BM25 para compor o contexto do modelo |
 | MCP | mcp_servidor.py expõe as ferramentas por protocolo MCP (stdio) e mcp_cliente.py as consome nos três grafos |
 | Labs 04 e 05 | avaliar.py compara os três modos com os mesmos casos e ferramentas |
+| A2A | a2a_servidor.py publica a triagem como agente A2A (Agent Card + JSON-RPC); a2a_cliente.py simula outro agente que descobre o card e delega um relato |
 
-O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. O RAG usa recuperação lexical BM25 sobre a Carta de Serviços da URBANA, sem embeddings ou base vetorial. O modelo recebe os trechos e suas páginas como contexto; a interface exibe as referências recuperadas. O documento contém informações operacionais antigas, usadas apenas para identificar o escopo dos serviços. As ferramentas são servidas por um servidor MCP local. Não há comunicação A2A.
+O supervisor roteia em ordem determinística e usa o modelo para revisar a decisão final. Os especialistas têm prompts e esquemas próprios. O estado dura uma solicitação. A sessão guarda a proposta e o histórico de protocolos. A revisão humana ocorre na interface depois do grafo. O RAG usa recuperação lexical BM25 sobre a Carta de Serviços da URBANA, sem embeddings ou base vetorial. O modelo recebe os trechos e suas páginas como contexto; a interface exibe as referências recuperadas. O documento contém informações operacionais antigas, usadas apenas para identificar o escopo dos serviços. As ferramentas são servidas por um servidor MCP local. A triagem também é exposta a agentes externos por A2A (ver seção A2A).
 
 ### Estrutura do repositório
 
@@ -30,7 +31,9 @@ O supervisor roteia em ordem determinística e usa o modelo para revisar a decis
 | mcp_cliente.py | Cliente MCP síncrono usado pelos grafos |
 | rag.py | Extração da Carta da URBANA e recuperação BM25 |
 | avaliar.py | Avaliação dos três modos com os mesmos casos |
-| test_agente.py, test_grafos.py, test_mcp.py | Testes locais |
+| a2a_servidor.py | Servidor A2A que publica a triagem para outros agentes |
+| a2a_cliente.py | Cliente A2A de demonstração (agente externo que delega um relato) |
+| test_agente.py, test_grafos.py, test_mcp.py, test_a2a.py | Testes locais |
 | documentos/ | Carta de Serviços da URBANA (PDF) |
 
 ## Execução local
@@ -66,7 +69,27 @@ As três ferramentas do sistema rodam num servidor MCP (`mcp_servidor.py`, FastM
 - **Servidor único por processo.** O cliente mantém uma sessão aberta numa thread própria, então o servidor sobe uma vez, e não a cada chamada.
 - **Interruptor:** `CIDADE_MCP=0` chama as mesmas funções diretamente, sem subprocesso. Não há fallback automático, para não mascarar falhas nem contaminar a avaliação. Se o servidor não subir, a análise falha com erro explícito.
 
-**Sem A2A.** O supervisor repassa o controle aos especialistas com `Command`, dentro de um único processo. Não há agentes como serviços independentes nem troca de mensagens entre eles, e a hospedagem em Streamlit Community Cloud tornaria isso frágil.
+**A2A só na fronteira externa.** Dentro do multiagente, o supervisor repassa o controle aos especialistas com `Command`, num único processo; os especialistas não são serviços independentes, e a hospedagem em Streamlit Community Cloud tornaria isso frágil. O A2A é usado na outra ponta: para que o agente de outro sistema delegue a triagem ao Cidade em Dia.
+
+## A2A
+A triagem também está disponível para outros agentes pelo protocolo [A2A](https://a2a-protocol.org/) 1.0, com o SDK oficial `a2a-sdk`. A camada é aditiva: `a2a_servidor.py` chama `agente.analisar()`, a mesma função usada pela interface e pela avaliação, sem alterar os grafos, o MCP ou a comparação entre arquiteturas.
+
+O cenário é o de uma ouvidoria ou de outro sistema municipal com agente próprio, que recebe relatos por outros canais e precisa de uma sugestão de categoria, urgência e órgão. Esse agente lê o Agent Card em `/.well-known/agent-card.json`, encontra a skill `triar_ocorrencia` e envia uma mensagem com o relato em texto e, opcionalmente, uma parte de dados `{"modo": "workflow" | "agente" | "multiagente"}`. O padrão é `workflow`, a arquitetura adotada no atendimento. A resposta é uma Task A2A: `completed` com um artefato JSON (categoria, urgência, setor, tokens e custo estimado) ou `rejected` com o motivo.
+
+Medidas de segurança da camada A2A:
+- O relato passa pelo mesmo `limpar()` da interface: limite de tamanho, filtro de instruções ao sistema e remoção parcial de e-mails e telefones. Pedidos recusados terminam em `rejected`.
+- O modo vem de uma lista fechada. Nenhum outro campo do pedido chega às ferramentas.
+- O agente só classifica. Não grava na fila nem apoia protocolos; o registro continua exigindo a confirmação humana na interface.
+- O modelo da Groq só é usado quando o servidor tem `A2A_TOKEN` definido, e o endpoint JSON-RPC exige `Authorization: Bearer <token>`. O card continua público para descoberta e declara o esquema Bearer. Sem token, o servidor responde só com as regras locais e não consome a cota.
+- Erros internos são devolvidos apenas pelo nome da exceção, sem chaves, URLs ou pilha. O texto do relato não é devolvido.
+
+Execução local, em dois terminais:
+
+    python a2a_servidor.py
+    python a2a_cliente.py "Poste com fio energizado no chão" workflow
+
+`A2A_PORTA` (padrão 8100), `A2A_HOST` (padrão 127.0.0.1) e `A2A_URL` ajustam o endereço anunciado no card. `test_a2a.py` sobe o servidor em memória e verifica o card, a triagem, a recusa de injeção e de modo desconhecido e a exigência do token. O servidor A2A não faz parte do deploy no Streamlit Community Cloud, que expõe apenas a porta da interface; ele roda localmente ou em outra hospedagem.
+
 
 ## Segurança
 
@@ -79,6 +102,7 @@ As três ferramentas do sistema rodam num servidor MCP (`mcp_servidor.py`, FastM
 - **Localização:** fica fora da chamada à Groq.
 - **Segredos:** chaves ficam em variáveis de ambiente ou nos Secrets do Streamlit, e o banco local e as credenciais ficam fora do versionamento. A senha da equipe (APP_PASSWORD) restringe o uso da Groq.
 - **Limite de uso:** intervalo mínimo de 6 segundos entre chamadas à Groq por processo.
+- **A2A:** token Bearer para o endpoint JSON-RPC, mesmo filtro de entrada da interface, modo de lista fechada e nenhuma gravação na fila (ver seção A2A).
 
 ## Avaliação e comparação das arquiteturas
 
