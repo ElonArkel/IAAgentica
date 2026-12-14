@@ -245,4 +245,4 @@ Em operação real seriam necessários autenticação de operadores, limites de 
 
 **URL de demonstração** — https://cidade-em-dia-ufrn.streamlit.app/
 
-**Apresentação** — [slides.pdf](slides.pdf)
+**Arquivo da apresentação** — [apresentacao.pdf](apresentacao.pdf)
