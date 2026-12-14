@@ -1,6 +1,6 @@
 from agente import analisar, MODOS, MODELO, TARIFAS
 from mcp_cliente import ativo, chamar_ferramenta
-import time, os, json, sys
+import time, os, json, sys, re
 from pathlib import Path
 
 casos = [
@@ -15,6 +15,35 @@ casos = [
     ("Mato alto precisa de roçagem na praça", "Roçagem", "média"),
     ("Cano rompido com alagamento", "Vazamento de Água ou Esgoto", "alta"),
 ]
+
+
+def salvar_resultados(caminho, resultados, entrada, saida):
+    Path(caminho).write_text(
+        json.dumps(
+            dict(
+                modelo=MODELO,
+                mcp=ativo(),
+                tarifas=[entrada, saida],
+                resultados=resultados,
+            ),
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf8",
+    )
+
+
+def detalhe_erro(exc):
+    texto = re.sub(
+        r"(?:gsk_|sk-proj-)[A-Za-z0-9_-]+", "[chave omitida]", str(exc)
+    )
+    return texto[:500]
+
+
+def limite_api(exc):
+    return getattr(exc, "status_code", None) == 429 or "RateLimit" in type(exc).__name__
+
+
 if __name__ == "__main__":
     entrada, saida = TARIFAS
     if not os.getenv("GROQ_API_KEY"):
@@ -40,12 +69,15 @@ if __name__ == "__main__":
         for t, c, u in casos:
             uso = [0, 0]
             inicio = time.perf_counter()
+            erro_limite = None
             try:
                 r = analisar(t, modo, uso)
                 erro = None
             except Exception as e:
                 erro = type(e).__name__
                 r = None
+                if limite_api(e):
+                    erro_limite = e
             linhas.append(
                 dict(
                     texto=t,
@@ -58,6 +90,20 @@ if __name__ == "__main__":
                     usd=(uso[0] * entrada + uso[1] * saida) / 1e6,
                 )
             )
+            if erro_limite is not None:
+                resumo = {
+                    k: sum(x[k] for x in linhas) / len(linhas)
+                    for k in ("acerto", "segundos", "tokens", "usd")
+                }
+                resumo["falhas_api"] = sum(bool(x["erro"]) for x in linhas)
+                resultados[modo] = dict(resumo=resumo, casos=linhas)
+                salvar_resultados(saida_json, resultados, entrada, saida)
+                print(
+                    f"Limite da API em {modo}, caso {j+1}. "
+                    f"Parcial salvo em {saida_json}. Detalhe: {detalhe_erro(erro_limite)}",
+                    file=sys.stderr,
+                )
+                raise SystemExit(2)
         resumo = {
             k: sum(x[k] for x in linhas) / len(linhas)
             for k in ("acerto", "segundos", "tokens", "usd")
@@ -65,16 +111,4 @@ if __name__ == "__main__":
         resumo["falhas_api"] = sum(bool(x["erro"]) for x in linhas)
         print(modo, resumo)
         resultados[modo] = dict(resumo=resumo, casos=linhas)
-        Path(saida_json).write_text(
-            json.dumps(
-                dict(
-                    modelo=MODELO,
-                    mcp=ativo(),
-                    tarifas=[entrada, saida],
-                    resultados=resultados,
-                ),
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf8",
-        )
+        salvar_resultados(saida_json, resultados, entrada, saida)

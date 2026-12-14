@@ -109,11 +109,11 @@ Execução local, em dois terminais:
 
 ### Método
 
-As três arquiteturas (workflow, agente único e multiagente) resolvem o mesmo problema: receber o relato de um morador e devolver **categoria do serviço** e **urgência**. Todas usam o mesmo modelo (`openai/gpt-oss-120b` na Groq), as mesmas ferramentas (busca de palavras-chave, estimativa de impacto e consulta RAG à Carta de Serviços da URBANA) e os mesmos 15 casos de teste, executados na mesma ordem por `python avaliar.py`.
+As três arquiteturas (workflow, agente único e multiagente) resolvem o mesmo problema: receber o relato de um morador e devolver **categoria do serviço** e **urgência**. Todas usam o mesmo modelo (`openai/gpt-oss-120b` na Groq), as mesmas ferramentas (busca de palavras-chave, estimativa de impacto e consulta RAG à Carta de Serviços da URBANA) e os mesmos **10 casos de teste** da lista em `avaliar.py`, executados na mesma ordem.
 
-- **Casos:** 15 relatos sintéticos que cobrem pavimentação, iluminação, resíduos, árvores, roçagem, drenagem, vazamento de água ou esgoto e casos com mais de um problema no mesmo relato.
+- **Casos:** 10 relatos sintéticos que cobrem pavimentação, iluminação, resíduos, árvores, roçagem, drenagem, vazamento de água ou esgoto e uma sugestão fora dessas categorias.
 - **Critério de acerto:** o caso só conta como acerto se categoria **e** urgência estiverem corretas ao mesmo tempo. O setor decorre da categoria.
-- **Falhas de execução** (erro de API, de validação ou de cota) contam como erro, sem repetição automática.
+- **Falhas de execução** (erro de API, de validação ou de cota) contam como erro. Respostas que não passam pelo esquema estruturado recebem uma tentativa adicional.
 - **Métricas:** taxa de acerto, tokens médios por solicitação (entrada e saída, conforme retornado pela API), latência média em segundos e custo médio em USD.
 - **Custo:** equivalente comercial estimado a US$ 0,33 por milhão de tokens de entrada e US$ 0,71 por milhão de saída, sem cache. Não representa a fatura do plano gratuito.
 - **Latência:** inclui o intervalo mínimo de 6 segundos entre requisições, então não isola o tempo de inferência.
@@ -121,9 +121,23 @@ As três arquiteturas (workflow, agente único e multiagente) resolvem o mesmo p
 - **Decisão:** priorizar acerto, examinar erros críticos e desempatar por custo e latência.
 - **Testes locais:** cobrem regras, filtragem, proteção parcial de dados, persistência, o servidor MCP e os três grafos com modelo simulado. As regras foram ajustadas aos exemplos, logo isso não mede generalização.
 
-Para reproduzir, execute com a chave ativa `python avaliar.py`, que avalia os três modos e grava `resultados.json` com casos, falhas e médias por solicitação. Para avaliar só alguns modos, use `python avaliar.py agente multiagente`, que grava em `resultados_agente_multiagente.json` sem sobrescrever o anterior. A avaliação completa usa até 105 chamadas à Groq.
+Para reproduzir a avaliação atual, execute com a chave ativa `python avaliar.py`. São 10 relatos por modo (30 classificações no total); o número de chamadas à Groq varia conforme a arquitetura e as tentativas adicionais. O comando grava `resultados.json` com casos, falhas e médias por solicitação. Para avaliar só alguns modos, use `python avaliar.py agente multiagente`, que grava em `resultados_agente_multiagente.json` sem sobrescrever o anterior.
 
-### Resultados da comparação (rodada 2, 13/12/2026)
+### Resultados atuais (10 casos, 13/12/2026)
+
+Esta rodada usa os 10 casos atualmente definidos em `avaliar.py`. Os resultados completos estão em [resultados.json](resultados.json). Não houve falhas de API.
+
+| Modo | Acerto conjunto | Categoria correta | Urgência correta | Tokens médios | Segundos médios | USD médio |
+|---|---:|---:|---:|---:|---:|---:|
+| **Workflow** | **8/10 (80%)** | 10/10 | 8/10 | 1.085,4 | 5,51 | 0,000435 |
+| Agente único | 5/10 (50%) | 9/10 | 6/10 | 2.540,9 | 14,97 | 0,000987 |
+| **Multiagente** | **8/10 (80%)** | 10/10 | 8/10 | 2.832,6 | 17,48 | 0,001065 |
+
+Workflow e multiagente empataram no acerto conjunto nesta amostra. O workflow usou cerca de 62% menos tokens, custou cerca de 59% menos e levou cerca de 68% menos tempo que o multiagente. Os erros de urgência nos dois modos foram “Lâmpada apagada na praça” e “Mato alto precisa de roçagem na praça”, classificados como baixa em vez de média. A amostra é pequena e uma única rodada não permite concluir que os modos tenham desempenho equivalente em geral.
+
+### Resultados históricos da comparação (15 casos, 13/12/2026)
+
+As rodadas e tabelas abaixo usaram uma versão anterior da avaliação com 15 casos. Elas são mantidas como registro histórico; para comparar a versão atual, gere novos resultados com os 10 casos de `avaliar.py`.
 
 | Modo | Acerto conjunto | Categoria correta | Urgência correta | Tokens médios | Segundos médios | USD médio | Erros de execução |
 |---|---|---|---|---|---|---|---|
@@ -183,7 +197,7 @@ Por isso a aplicação usa o workflow por padrão. O laboratório autenticado na
 
 ### Limitações da avaliação
 
-- 15 casos sintéticos, escritos pelo grupo, em ordem fixa e executados poucas vezes. Não permitem generalizar para relatos reais.
+- 10 casos sintéticos na avaliação atual, escritos pelo grupo e em ordem fixa. Os resultados históricos acima usaram 15 casos. Nenhuma dessas amostras permite generalizar para relatos reais.
 - Uma diferença de um caso (6,7 pontos percentuais) não é estatisticamente significativa.
 - As regras locais foram ajustadas a esses exemplos, então os testes automatizados não medem generalização.
 - A latência inclui o controle de requisições, e o custo é uma estimativa comercial.

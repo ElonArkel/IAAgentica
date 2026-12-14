@@ -1,6 +1,5 @@
 {
   "modelo": "openai/gpt-oss-120b",
-  "mcp": true,
   "tarifas": [
     0.33,
     0.71
@@ -8,10 +7,10 @@
   "resultados": {
     "workflow": {
       "resumo": {
-        "acerto": 0.7333333333333333,
-        "segundos": 5.7416284866674685,
-        "tokens": 1126.8666666666666,
-        "usd": 0.00044951266666666664,
+        "acerto": 0.8,
+        "segundos": 5.507544290002261,
+        "tokens": 1085.4,
+        "usd": 0.00043475200000000006,
         "falhas_api": 0
       },
       "casos": [
@@ -27,9 +26,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 2.3735681000034674,
-          "tokens": 734,
-          "usd": 0.00032164
+          "segundos": 1.150907000002917,
+          "tokens": 726,
+          "usd": 0.00031596
         },
         {
           "texto": "Cratera bloqueia a avenida",
@@ -43,9 +42,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 5.777925400005188,
-          "tokens": 977,
-          "usd": 0.00040335
+          "segundos": 5.715004700003192,
+          "tokens": 972,
+          "usd": 0.0003998
         },
         {
           "texto": "Árvore caída bloqueia a calçada",
@@ -59,9 +58,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 6.222585199997411,
-          "tokens": 1111,
-          "usd": 0.00043464999999999997
+          "segundos": 6.184614199999487,
+          "tokens": 1129,
+          "usd": 0.00044743
         },
         {
           "texto": "Poste com fio energizado no chão",
@@ -75,9 +74,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 6.001459799997974,
-          "tokens": 1184,
-          "usd": 0.00046482
+          "segundos": 5.977157600005739,
+          "tokens": 1189,
+          "usd": 0.00046837
         },
         {
           "texto": "Lâmpada apagada na praça",
@@ -91,9 +90,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 5.626515500000096,
-          "tokens": 697,
-          "usd": 0.00029689
+          "segundos": 5.908434600001783,
+          "tokens": 706,
+          "usd": 0.00030327999999999996
         },
         {
           "texto": "Coleta de lixo atrasada",
@@ -103,13 +102,13 @@
           ],
           "obtido": [
             "Recolhimento de Resíduos Sólidos",
-            "baixa"
+            "média"
           ],
           "erro": null,
-          "acerto": false,
-          "segundos": 6.6388707000005525,
-          "tokens": 1206,
-          "usd": 0.00047322000000000005
+          "acerto": true,
+          "segundos": 5.981384099999559,
+          "tokens": 1205,
+          "usd": 0.00047251000000000004
         },
         {
           "texto": "Entulho bloqueia a entrada da escola",
@@ -123,7 +122,7 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 5.6296237999995355,
+          "segundos": 6.3760923000081675,
           "tokens": 1444,
           "usd": 0.00054796
         },
@@ -139,9 +138,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 6.469055800000206,
-          "tokens": 1100,
-          "usd": 0.00043862
+          "segundos": 5.673450000002049,
+          "tokens": 1093,
+          "usd": 0.00043365000000000005
         },
         {
           "texto": "Mato alto precisa de roçagem na praça",
@@ -155,9 +154,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 6.123846599999524,
-          "tokens": 1458,
-          "usd": 0.0005863999999999999
+          "segundos": 6.003896900001564,
+          "tokens": 1403,
+          "usd": 0.00054735
         },
         {
           "texto": "Cano rompido com alagamento",
@@ -171,99 +170,19 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 5.294130400005088,
-          "tokens": 990,
-          "usd": 0.00041334000000000005
-        },
-        {
-          "texto": "Vazamento de água na calçada",
-          "esperado": [
-            "Vazamento de Água ou Esgoto",
-            "média"
-          ],
-          "obtido": [
-            "Vazamento de Água ou Esgoto",
-            "média"
-          ],
-          "erro": null,
-          "acerto": true,
-          "segundos": 6.215199700003723,
-          "tokens": 1433,
-          "usd": 0.0005526900000000001
-        },
-        {
-          "texto": "Sugiro instalar mais bancos na praça",
-          "esperado": [
-            "outro",
-            "baixa"
-          ],
-          "obtido": [
-            "outro",
-            "baixa"
-          ],
-          "erro": null,
-          "acerto": true,
-          "segundos": 5.960428400001547,
-          "tokens": 947,
-          "usd": 0.00038052999999999996
-        },
-        {
-          "texto": "Buraco sem risco de acidente",
-          "esperado": [
-            "Pavimentação e Tapa-Buracos",
-            "média"
-          ],
-          "obtido": [
-            "Pavimentação e Tapa-Buracos",
-            "baixa"
-          ],
-          "erro": null,
-          "acerto": false,
-          "segundos": 5.799976399997831,
-          "tokens": 1265,
-          "usd": 0.00049611
-        },
-        {
-          "texto": "Rua às escuras desde ontem",
-          "esperado": [
-            "Iluminação Pública",
-            "média"
-          ],
-          "obtido": [
-            "Iluminação Pública",
-            "média"
-          ],
-          "erro": null,
-          "acerto": true,
-          "segundos": 6.252739499999734,
-          "tokens": 1084,
-          "usd": 0.00043865999999999995
-        },
-        {
-          "texto": "Lixo na praça e poste com fio energizado",
-          "esperado": [
-            "Iluminação Pública",
-            "crítica"
-          ],
-          "obtido": [
-            "Iluminação Pública",
-            "crítica"
-          ],
-          "erro": null,
-          "acerto": true,
-          "segundos": 5.738502000000153,
-          "tokens": 1273,
-          "usd": 0.0004938099999999999
+          "segundos": 6.10450149999815,
+          "tokens": 987,
+          "usd": 0.00041121
         }
       ]
     },
     "agente": {
       "resumo": {
-        "acerto": 0.4,
-        "segundos": 12.764560480000606,
-        "tokens": 2054.9333333333334,
-        "usd": 0.00081926,
-        "falhas_api": 3
+        "acerto": 0.5,
+        "segundos": 14.972466250001162,
+        "tokens": 2540.9,
+        "usd": 0.0009873430000000001,
+        "falhas_api": 0
       },
       "casos": [
         {
@@ -278,9 +197,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 17.786436900001718,
-          "tokens": 1875,
-          "usd": 0.0007502300000000001
+          "segundos": 17.675321100003202,
+          "tokens": 2021,
+          "usd": 0.0008269099999999999
         },
         {
           "texto": "Cratera bloqueia a avenida",
@@ -294,9 +213,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 18.251360599999316,
-          "tokens": 2864,
-          "usd": 0.00115222
+          "segundos": 18.084377599996515,
+          "tokens": 2870,
+          "usd": 0.0011431800000000002
         },
         {
           "texto": "Árvore caída bloqueia a calçada",
@@ -310,9 +229,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 11.953035099999397,
-          "tokens": 2422,
-          "usd": 0.0009828
+          "segundos": 12.149926899990533,
+          "tokens": 2164,
+          "usd": 0.00083268
         },
         {
           "texto": "Poste com fio energizado no chão",
@@ -326,9 +245,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 11.971808400005102,
-          "tokens": 2634,
-          "usd": 0.00107138
+          "segundos": 11.784962800011272,
+          "tokens": 2434,
+          "usd": 0.0009445800000000001
         },
         {
           "texto": "Lâmpada apagada na praça",
@@ -342,9 +261,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 17.97822140000062,
-          "tokens": 1845,
-          "usd": 0.00074071
+          "segundos": 17.85286400000041,
+          "tokens": 1827,
+          "usd": 0.0007309700000000001
         },
         {
           "texto": "Coleta de lixo atrasada",
@@ -354,13 +273,13 @@
           ],
           "obtido": [
             "Recolhimento de Resíduos Sólidos",
-            "média"
+            "baixa"
           ],
           "erro": null,
-          "acerto": true,
-          "segundos": 12.145560199998727,
-          "tokens": 2478,
-          "usd": 0.00097886
+          "acerto": false,
+          "segundos": 18.130495200006408,
+          "tokens": 3272,
+          "usd": 0.00119984
         },
         {
           "texto": "Entulho bloqueia a entrada da escola",
@@ -374,9 +293,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 12.093680500001938,
-          "tokens": 2831,
-          "usd": 0.0010524100000000002
+          "segundos": 11.976310300000478,
+          "tokens": 3033,
+          "usd": 0.0011566900000000001
         },
         {
           "texto": "Bueiro entupido causa alagamento na rua",
@@ -390,9 +309,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 11.774187100003473,
-          "tokens": 2581,
-          "usd": 0.0010721300000000001
+          "segundos": 12.126449499992304,
+          "tokens": 2301,
+          "usd": 0.00092729
         },
         {
           "texto": "Mato alto precisa de roçagem na praça",
@@ -400,12 +319,15 @@
             "Roçagem",
             "média"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
+          "obtido": [
+            "Roçagem",
+            "baixa"
+          ],
+          "erro": null,
           "acerto": false,
-          "segundos": 11.325942499999655,
-          "tokens": 1309,
-          "usd": 0.00053153
+          "segundos": 11.823237900011009,
+          "tokens": 2798,
+          "usd": 0.00106166
         },
         {
           "texto": "Cano rompido com alagamento",
@@ -414,98 +336,24 @@
             "alta"
           ],
           "obtido": [
-            "Drenagem",
+            "Vazamento de Água ou Esgoto",
             "alta"
           ],
           "erro": null,
-          "acerto": false,
-          "segundos": 12.491138400000636,
-          "tokens": 1934,
-          "usd": 0.0007727400000000001
-        },
-        {
-          "texto": "Vazamento de água na calçada",
-          "esperado": [
-            "Vazamento de Água ou Esgoto",
-            "média"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 11.5051622999963,
-          "tokens": 1391,
-          "usd": 0.00057569
-        },
-        {
-          "texto": "Sugiro instalar mais bancos na praça",
-          "esperado": [
-            "outro",
-            "baixa"
-          ],
-          "obtido": [
-            "outro",
-            "baixa"
-          ],
-          "erro": null,
           "acerto": true,
-          "segundos": 12.39788939999562,
-          "tokens": 1906,
-          "usd": 0.00074032
-        },
-        {
-          "texto": "Buraco sem risco de acidente",
-          "esperado": [
-            "Pavimentação e Tapa-Buracos",
-            "média"
-          ],
-          "obtido": [
-            "Pavimentação e Tapa-Buracos",
-            "baixa"
-          ],
-          "erro": null,
-          "acerto": false,
-          "segundos": 12.154357700004766,
-          "tokens": 2472,
-          "usd": 0.00093888
-        },
-        {
-          "texto": "Rua às escuras desde ontem",
-          "esperado": [
-            "Iluminação Pública",
-            "média"
-          ],
-          "obtido": [
-            "Iluminação Pública",
-            "baixa"
-          ],
-          "erro": null,
-          "acerto": false,
-          "segundos": 12.167696600001364,
-          "tokens": 2282,
-          "usd": 0.000929
-        },
-        {
-          "texto": "Lixo na praça e poste com fio energizado",
-          "esperado": [
-            "Iluminação Pública",
-            "crítica"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.471930100000463,
-          "tokens": 0,
-          "usd": 0.0
+          "segundos": 18.12071719999949,
+          "tokens": 2689,
+          "usd": 0.0010496300000000002
         }
       ]
     },
     "multiagente": {
       "resumo": {
-        "acerto": 0.26666666666666666,
-        "segundos": 10.401256439999269,
-        "tokens": 884.7333333333333,
-        "usd": 0.00034085533333333336,
-        "falhas_api": 10
+        "acerto": 0.8,
+        "segundos": 17.476844839999103,
+        "tokens": 2832.6,
+        "usd": 0.00106487,
+        "falhas_api": 0
       },
       "casos": [
         {
@@ -520,9 +368,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 18.793773599994893,
-          "tokens": 1909,
-          "usd": 0.0008195899999999999
+          "segundos": 17.899967599994852,
+          "tokens": 1713,
+          "usd": 0.0006804300000000001
         },
         {
           "texto": "Cratera bloqueia a avenida",
@@ -536,9 +384,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 17.55235199999879,
-          "tokens": 2382,
-          "usd": 0.00088258
+          "segundos": 18.03754309999931,
+          "tokens": 2418,
+          "usd": 0.00090814
         },
         {
           "texto": "Árvore caída bloqueia a calçada",
@@ -552,7 +400,7 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 18.19192629999452,
+          "segundos": 18.19212079999852,
           "tokens": 2980,
           "usd": 0.00111526
         },
@@ -568,9 +416,9 @@
           ],
           "erro": null,
           "acerto": true,
-          "segundos": 18.340766399996937,
-          "tokens": 3106,
-          "usd": 0.0011382200000000001
+          "segundos": 17.70233179999923,
+          "tokens": 3051,
+          "usd": 0.00109917
         },
         {
           "texto": "Lâmpada apagada na praça",
@@ -584,9 +432,9 @@
           ],
           "erro": null,
           "acerto": false,
-          "segundos": 17.75072519999958,
-          "tokens": 1773,
-          "usd": 0.0007253100000000001
+          "segundos": 18.299233199999435,
+          "tokens": 1779,
+          "usd": 0.00072957
         },
         {
           "texto": "Coleta de lixo atrasada",
@@ -594,12 +442,15 @@
             "Recolhimento de Resíduos Sólidos",
             "média"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 11.414260199999262,
-          "tokens": 1121,
-          "usd": 0.00043187
+          "obtido": [
+            "Recolhimento de Resíduos Sólidos",
+            "média"
+          ],
+          "erro": null,
+          "acerto": true,
+          "segundos": 18.064618999997037,
+          "tokens": 3255,
+          "usd": 0.0012246300000000002
         },
         {
           "texto": "Entulho bloqueia a entrada da escola",
@@ -607,12 +458,15 @@
             "Recolhimento de Resíduos Sólidos",
             "alta"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.958346400002483,
-          "tokens": 0,
-          "usd": 0.0
+          "obtido": [
+            "Recolhimento de Resíduos Sólidos",
+            "alta"
+          ],
+          "erro": null,
+          "acerto": true,
+          "segundos": 13.005982000002405,
+          "tokens": 4010,
+          "usd": 0.0014775800000000003
         },
         {
           "texto": "Bueiro entupido causa alagamento na rua",
@@ -620,12 +474,15 @@
             "Drenagem",
             "alta"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.995836000001873,
-          "tokens": 0,
-          "usd": 0.0
+          "obtido": [
+            "Drenagem",
+            "alta"
+          ],
+          "erro": null,
+          "acerto": true,
+          "segundos": 17.800327399992966,
+          "tokens": 2881,
+          "usd": 0.00107803
         },
         {
           "texto": "Mato alto precisa de roçagem na praça",
@@ -633,12 +490,15 @@
             "Roçagem",
             "média"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
+          "obtido": [
+            "Roçagem",
+            "baixa"
+          ],
+          "erro": null,
           "acerto": false,
-          "segundos": 6.08068440000352,
-          "tokens": 0,
-          "usd": 0.0
+          "segundos": 18.53887200000463,
+          "tokens": 3859,
+          "usd": 0.0014535899999999998
         },
         {
           "texto": "Cano rompido com alagamento",
@@ -646,77 +506,15 @@
             "Vazamento de Água ou Esgoto",
             "alta"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.911127899998974,
-          "tokens": 0,
-          "usd": 0.0
-        },
-        {
-          "texto": "Vazamento de água na calçada",
-          "esperado": [
+          "obtido": [
             "Vazamento de Água ou Esgoto",
-            "média"
+            "alta"
           ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 6.03601609999896,
-          "tokens": 0,
-          "usd": 0.0
-        },
-        {
-          "texto": "Sugiro instalar mais bancos na praça",
-          "esperado": [
-            "outro",
-            "baixa"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.997892200000933,
-          "tokens": 0,
-          "usd": 0.0
-        },
-        {
-          "texto": "Buraco sem risco de acidente",
-          "esperado": [
-            "Pavimentação e Tapa-Buracos",
-            "média"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.98288329999923,
-          "tokens": 0,
-          "usd": 0.0
-        },
-        {
-          "texto": "Rua às escuras desde ontem",
-          "esperado": [
-            "Iluminação Pública",
-            "média"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 6.021999500000675,
-          "tokens": 0,
-          "usd": 0.0
-        },
-        {
-          "texto": "Lixo na praça e poste com fio energizado",
-          "esperado": [
-            "Iluminação Pública",
-            "crítica"
-          ],
-          "obtido": null,
-          "erro": "OpenAIRateLimitError",
-          "acerto": false,
-          "segundos": 5.990257099998416,
-          "tokens": 0,
-          "usd": 0.0
+          "erro": null,
+          "acerto": true,
+          "segundos": 17.227451500002644,
+          "tokens": 2380,
+          "usd": 0.0008822999999999999
         }
       ]
     }

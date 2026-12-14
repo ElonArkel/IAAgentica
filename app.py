@@ -312,7 +312,10 @@ if online:
             if st.session_state.get("parcial")
             else f"Avaliar {len(MODOS) * len(casos)} solicitações"
         )
-        if st.button(rotulo):
+        iniciar_avaliacao = st.button(rotulo, key="executar_avaliacao")
+        if st.session_state.pop("retomar_avaliacao_pendente", False):
+            iniciar_avaliacao = True
+        if iniciar_avaliacao:
             resultados = {}
             st.session_state.pop("avaliacao", None)
             progresso = st.progress(0)
@@ -331,6 +334,11 @@ if online:
                         st.error(
                             f"Interrompido em {arquitetura}, caso {j+1}: {type(exc).__name__}. {diagnostico(exc)}"
                         )
+                        if st.button(
+                            "Retomar avaliação", key="retomar_apos_falha"
+                        ):
+                            st.session_state.retomar_avaliacao_pendente = True
+                            st.rerun()
                         st.stop()
                     linhas.append(
                         dict(
